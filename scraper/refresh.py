@@ -8,7 +8,6 @@ out the app.
 """
 import hashlib, json, os, re, sys, time, urllib.error, urllib.parse, urllib.request
 from datetime import datetime, timedelta, timezone
-from html import unescape
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import sources as S
@@ -23,8 +22,8 @@ report = {"run": datetime.now(timezone.utc).isoformat(timespec="seconds"),
 
 
 def get(url, tries=3, timeout=120, backoff=2):
-    """Fetch with retries. 429 gets a much longer wait - Reddit in particular
-    rate-limits hard and a tight retry just burns the budget."""
+    """Fetch with retries. 429 gets a much longer wait - a source that
+    rate-limits hard is not helped by a tight retry, which just burns the budget."""
     last = None
     for i in range(tries):
         try:
@@ -316,66 +315,10 @@ save("application_watch.json", {"checked": report["run"], "hits": app_hits[:30]}
 community = []
 
 
-def reddit_feed(url):
-    """One polite read of a Reddit Atom feed. Anonymous readers get roughly one
-    request per half minute; Reddit says exactly how long in x-ratelimit-reset,
-    so wait that long afterwards instead of guessing. One retry on a 429."""
-    for attempt in (1, 2):
-        req = urllib.request.Request(url, headers=UA)
-        try:
-            with urllib.request.urlopen(req, timeout=60) as r:
-                body = r.read().decode("utf-8", "ignore")
-                wait = float(r.headers.get("x-ratelimit-reset") or 30)
-            time.sleep(min(wait, 90) + 3)
-            return body
-        except urllib.error.HTTPError as e:
-            if e.code == 429 and attempt == 1:
-                time.sleep(min(float(e.headers.get("x-ratelimit-reset") or
-                                     e.headers.get("retry-after") or 60), 120) + 5)
-                continue
-            raise
-    return ""
-
-
-# Search is closed to anonymous readers (it returns an empty feed), so read each
-# community's newest 100 posts and filter here. National hunting communities are
-# filtered for Utah place names; Utah communities are filtered for hunting words.
-RE_UTAH = re.compile(r"\b(" + "|".join(re.escape(t) for t in S.REDDIT_TERMS) + r")\b", re.I)
-RE_HUNT = re.compile(r"\b(" + "|".join(re.escape(t) for t in S.REDDIT_HUNT_TERMS) + r")", re.I)
-seen_reddit = 0
-for sub, mode in S.REDDIT_FEEDS:
-    try:
-        xml = reddit_feed(S.REDDIT_RSS.format(sub=sub))
-        for m in re.finditer(r"<entry>(.*?)</entry>", xml, re.S):
-            it = m.group(1)
-            t = re.search(r"<title[^>]*>(.*?)</title>", it, re.S)
-            l = re.search(r'<link[^>]*href="([^"]+)"', it)
-            u = re.search(r"<updated>(.*?)</updated>", it, re.S)
-            if not (t and l):
-                continue
-            seen_reddit += 1
-            title = unescape(re.sub(r"<[^>]+>", "", t.group(1))).strip()
-            low = title.lower()
-            if any(k in low for k in S.REDDIT_SKIP):
-                continue
-            if not (RE_UTAH if mode == "utah" else RE_HUNT).search(title):
-                continue
-            community.append({"source": f"r/{sub}", "title": title[:220], "url": l.group(1),
-                              "created": (u.group(1).strip()[:10] if u else ""), "score": 0})
-    except Exception as e:                # noqa: BLE001
-        report["errors"].append({"source": f"reddit:{sub}", "error": repr(e)[:200]})
-
-# A single day rarely has a Utah hunting post, so keep what earlier runs found
-# for 60 days. Without this the section is empty most mornings.
-cutoff = (datetime.now(timezone.utc) - timedelta(days=60)).strftime("%Y-%m-%d")
-have = {c["url"] for c in community}
-for old in (load_prev("community.json") or {}).get("items", []):
-    if old.get("source", "").startswith("r/") and old.get("url") not in have \
-            and old.get("created", "")[:10] >= cutoff:
-        community.append(old)
-        have.add(old["url"])
-report["ok"].append({"source": "reddit", "posts_read": seen_reddit,
-                     "kept": sum(1 for c in community if c["source"].startswith("r/"))})
+# Reddit is not read. Its feeds were read here once a day until Reddit switched
+# them off (404 on every run from 2026-11-17) and its robots.txt disallows every
+# crawler. Posts an earlier run kept are not carried forward either: the list is
+# UDWR's own news and nothing else.
 for nm, url in S.NEWS_PAGES.items():
     try:
         html = get(url, timeout=60).decode("utf-8", "ignore")
@@ -401,7 +344,9 @@ for nm, url in S.NEWS_PAGES.items():
 community.sort(key=lambda x: x.get("created", ""), reverse=True)
 save("community.json", {"checked": report["run"], "items": community[:120],
                         "manual_watch": S.MANUAL_WATCH,
-                        "policy": "Official sources and Reddit's public feeds only, read slowly. "
+                        "policy": "Official sources only: UDWR's news page, read once a day. "
+                                  "Reddit switched off its public feeds in November 2026, so it "
+                                  "is no longer read. "
                                   "Facebook and Instagram are deliberately excluded: they are "
                                   "auth-walled, their terms forbid scraping, and anything built "
                                   "on them breaks within weeks."})

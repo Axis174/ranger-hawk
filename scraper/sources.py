@@ -4,17 +4,19 @@ Rules of the road:
   * Only official / public / API-sanctioned sources.
   * No social-media scraping. Facebook and Instagram are auth-walled and their
     terms forbid it; anything built on them breaks in weeks and risks the account.
-    Reddit has a real API and most forums publish RSS - those are used instead.
+    Reddit was read through its public feeds until Reddit switched them off on
+    2026-11-17; its robots.txt now disallows every crawler, so it is not read.
 """
 
 ARCGIS = {
     # --- bird access -------------------------------------------------------
-    "wia_properties": {
-        "url": "https://utility.arcgis.com/usrsvcs/servers/b995a06c0c564425bb2e66cdf196cc01"
-               "/rest/services/ram/ram_WIA_PROD_v2/MapServer/1",
-        "desc": "Walk-In Access properties (all, statewide)",
-        "watch": ["PrimaryPurpose", "SeasonalClosure", "SpecialRestrict", "Status"],
-    },
+    # Walk-In Access used to be read from UDWR's older map service
+    # (utility.arcgis.com/.../ram/ram_WIA_PROD_v2/MapServer/1). UDWR closed that
+    # service to the public: last read 2026-10-28, "403 You do not have
+    # permissions" on every run from 2026-10-29. It is not asked for any more.
+    # Walk-In Access now comes from dwr_properties below, whose rows carry
+    # type_ "Walk In Access". What the old service said about calling a landowner
+    # first is kept, dated, in scraper/hunting/walk_in_access_listing_2026-10-28.json.
     "pheasant_release": {
         "url": "https://services.arcgis.com/ZzrwjTRez6FJiOq4/arcgis/rest/services"
                "/2026_Pheasant_Release_Areas_view/FeatureServer/0",
@@ -91,20 +93,10 @@ WATCH_PAGES = {
     "uplandgame":"https://wildlife.utah.gov/uplandgame",
 }
 
-# Community sources. Public, API-sanctioned or RSS only.
-REDDIT_RSS = "https://www.reddit.com/r/{sub}/new/.rss?limit=100"
-# (community, filter): "utah" keeps posts naming a Utah place; "hunt" keeps posts
-# with a hunting word. r/utahhunting was dropped - its only post is from 2022.
-REDDIT_FEEDS = [("Hunting", "utah"), ("elkhunting", "utah"), ("bowhunting", "utah"),
-                ("Waterfowl", "utah"), ("Utah", "hunt"), ("SaltLakeCity", "hunt")]
-REDDIT_HUNT_TERMS = ["hunt", "elk", "mule deer", "deer tag", "pheasant", "chukar", "duck season",
-                     "waterfowl", "ptarmigan", "grouse", "dwr", "wma", "draw results",
-                     "archery season", "muzzleloader", "shed antler", "big game"]
-REDDIT_SKIP = ["lounge", "megathread", "weekly thread", "daily thread"]
-REDDIT_TERMS = ["utah", "wasatch", "uinta", "uintas", "boulder mountain", "fishlake",
-                "thousand lakes", "manti", "book cliffs", "henry mountains", "bear river",
-                "farmington bay", "ogden bay", "great salt lake", "strawberry reservoir",
-                "udwr", "utah dwr"]
+# Community sources: UDWR's own news page only. Reddit's six feeds
+# (r/Hunting, r/elkhunting, r/bowhunting, r/Waterfowl, r/Utah, r/SaltLakeCity)
+# were retired on 2026-11-28: Reddit answers them with 404 since 2026-11-17 and
+# its robots.txt disallows every crawler.
 # UDWR advertises an RSS endpoint but it serves the HTML page, not a feed
 # (checked 2026-09-20). So the news listing is parsed directly - a public page,
 # no auth wall, light polling once a day.
