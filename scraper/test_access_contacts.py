@@ -29,9 +29,19 @@ def wia(name="T Example Ranch", county="Example", rule="Call first.", contact=""
                            for key, value in fields.items()}, "geometry": geometry}
 
 
-def dwr(name="TExample Ranch", county="Example", rule="Written permission required.", geometry=None):
-    return {"properties": {"id": 230, "name": name, "county": county,
-                           "type_": "Test program", "restrictions": rule}, "geometry": geometry}
+def dwr(name="TExample Ranch", county="Example", rule="Written permission required.", geometry=None,
+        number=230, program="Test program"):
+    return {"properties": {"id": number, "name": name, "county": county,
+                           "type_": program, "restrictions": rule}, "geometry": geometry}
+
+
+def archive(*properties, read="2026-10-28"):
+    """The dated record of the closed Walk-In Access service, in the shape the builder reads."""
+    return {"_last_read": read, "properties": [dict(item) for item in properties]}
+
+
+def earlier(number=230, asks="Hunters must contact the landowner first."):
+    return {"dwr_id": number, "county": "Example", "asks": asks}
 
 
 class PhoneTests(unittest.TestCase):
@@ -113,16 +123,16 @@ class PropertyTests(unittest.TestCase):
         self.assertTrue(entries[0]["needs_contact"])
 
     def test_run_together_number_is_redacted(self):
-        """UDWR writes some numbers as 1(435)-2794420, with no separator before the last
+        """UDWR writes some numbers as 1(435)-5550143, with no separator before the last
         four. The first redactor missed that shape and its check used the same pattern, so
         the number shipped. Both the stripper and the independent check must catch it."""
-        for shape in ("1(435)-2794420", "1-(435)-279-4360", "4352794420", "(435) 279 4420"):
+        for shape in ("1(435)-5550143", "1-(435)-555-0142", "4355550143", "(435) 555 0143"):
             with self.subTest(shape=shape):
                 entries = builder.build_properties(
                     layer(wia(rule="Call the owner at " + shape + " before you go.")), layer())
                 self.assertEqual(entries[0]["phones"], [])
-                self.assertNotIn("4420", entries[0]["asks"])
-                self.assertNotIn("4360", entries[0]["asks"])
+                self.assertNotIn("0143", entries[0]["asks"])
+                self.assertNotIn("0142", entries[0]["asks"])
                 self.assertFalse(builder._has_number(entries[0]["asks"]))
 
     def test_dates_and_small_numbers_survive_redaction(self):
@@ -154,25 +164,179 @@ class PropertyTests(unittest.TestCase):
                          [("A County", "T A Ranch"), ("A County", "T Z Ranch"), ("B County", "T A Ranch")])
 
 
+class ListingTests(unittest.TestCase):
+    """What ships: the live layer's own words, and the closed service's words kept apart and dated."""
+
+    WIA = builder.WIA_TYPE
+
+    def test_live_words_that_ask_stand_alone(self):
+        entries = builder.build_listing(
+            layer(dwr(rule="All hunters must call the landowner first.", program=self.WIA)), archive(earlier()))
+        self.assertEqual(len(entries), 1)
+        self.assertEqual(entries[0]["ids"], ["dwr:230"])
+        self.assertEqual(entries[0]["asks"], "All hunters must call the landowner first.")
+        self.assertNotIn("earlier", entries[0])
+        self.assertNotIn("earlier_read", entries[0])
+        self.assertEqual(entries[0]["contact"], builder.ROUTE)
+
+    def test_earlier_words_are_kept_apart_and_dated_when_live_words_do_not_ask(self):
+        entries = builder.build_listing(
+            layer(dwr(rule="no camping, no target shooting", program=self.WIA)), archive(earlier()))
+        self.assertEqual(len(entries), 1)
+        entry = entries[0]
+        self.assertEqual(entry["asks"], "no camping, no target shooting")
+        self.assertEqual(entry["earlier"], "Hunters must contact the landowner first.")
+        self.assertEqual(entry["earlier_read"], "2026-10-28")
+        self.assertTrue(entry["needs_contact"])
+        self.assertFalse(entry["number_listed"])
+        self.assertEqual(entry["contact"], builder.ROUTE_EARLIER)
+        self.assertNotIn("_keep", entry)
+
+    def test_earlier_words_need_a_live_walk_in_access_row(self):
+        rule = "no camping"
+        for name, live, record in (
+                ("no row in the live layer", layer(dwr(rule=rule, number=231, program=self.WIA)), archive(earlier())),
+                ("the live row is another program", layer(dwr(rule=rule, program="Wildlife Management Area")), archive(earlier())),
+                ("the record was never matched to a row", layer(dwr(rule=rule, program=self.WIA)), archive(earlier(number=None)))):
+            with self.subTest(case=name):
+                self.assertEqual(builder.build_listing(live, record), [])
+
+    def test_a_live_property_without_an_ask_or_a_record_is_left_out(self):
+        self.assertEqual(builder.build_listing(layer(dwr(rule="Foot access only.", program=self.WIA)), archive()), [])
+
+    def test_name_before_a_run_together_number_is_removed(self):
+        """UDWR's live layer writes two people and two numbers in one sentence, the second
+        number with no separator before its last four. With the closed service's contact
+        field gone, the second first name came through. It must not."""
+        rule = "All hunters must call first. Dana Example (435) 555-0142, Rex Example 1(435)-5550143."
+        entry = builder.build_listing(layer(dwr(rule=rule, program=self.WIA)), archive())[0]
+        for word in ("Dana", "Rex", "Example", "555"):
+            self.assertNotIn(word, entry["asks"])
+        self.assertTrue(entry["asks"].startswith("All hunters must call first. the landowner"))
+        self.assertTrue(entry["number_listed"])
+
+    def test_a_short_name_does_not_take_a_longer_word_with_it(self):
+        rule = "Call Rex Example 1(435)-5550143. Rexburg Road gate stays shut. Any time after sunrise."
+        entry = builder.build_listing(layer(dwr(rule=rule, program=self.WIA)), archive())[0]
+        self.assertNotIn("Rex ", entry["asks"])
+        self.assertIn("Rexburg Road gate stays shut. Any time after sunrise.", entry["asks"])
+        self.assertTrue(entry["asks"].startswith("Call the landowner"))
+
+    def test_a_year_range_is_not_a_phone_number_and_the_word_before_it_is_not_a_name(self):
+        entry = builder.build_listing(
+            layer(dwr(rule="Call first. Gates Closed for the 2025-2026 season.", program=self.WIA)), archive())[0]
+        self.assertEqual(entry["asks"], "Call first. Gates Closed for the 2025-2026 season.")
+        self.assertFalse(entry["number_listed"])
+
+    def test_a_number_written_with_slashes_is_removed(self):
+        for shape in ("435/555/0143", "(435)/555-0143", "435 / 555 / 0143"):
+            with self.subTest(shape=shape):
+                entry = builder.build_listing(
+                    layer(dwr(rule="Call first: Dana Example (435) 555-0142 or " + shape + ".", program=self.WIA)), archive())[0]
+                self.assertNotIn("0143", entry["asks"])
+                self.assertNotIn("0142", entry["asks"])
+                self.assertFalse(builder._has_number(entry["asks"]))
+
+    def test_a_number_with_any_separator_is_never_published(self):
+        """Square brackets, underscores, commas, dashes, a plus sign, a colon: the number is
+        removed, or the builder stops. Either way no digit of it reaches the file."""
+        for shape in ("435-[555]-0143", "435 555 [0143]", "[435] 555 0143", "435_555_0143", "435,555,0143",
+                      "435\u2013555\u20130143", "+1 435 555 0143", "435 . 555 . 0143", "435:555:0143",
+                      "4 3 5 5 5 5 0 1 4 3", "555-0143", "435*555*0143", "435 -- 555 -- 0143", "435  ---  555  ---  0143"):
+            with self.subTest(shape=shape):
+                live = layer(dwr(rule="Call first: Dana Example " + shape + " after dark.", program=self.WIA))
+                try:
+                    words = builder.build_listing(live, archive())[0]["asks"]
+                except ValueError as error:
+                    self.assertNotIn("0143", str(error))
+                    continue
+                self.assertNotIn("0143", words)
+                self.assertNotIn("Dana", words)
+                self.assertFalse(builder._has_number(words))
+
+    def test_a_year_range_cannot_hide_a_number_beside_it(self):
+        for shape in ("435: 2025-2026", "435 --- 2025-2026", "4-355-2025-2026", "2025-2026:435", "2025-2026 2025-2026",
+                      "435-555-0142 435-555-0143", "(2025-2026) 555 0143"):
+            with self.subTest(shape=shape):
+                self.assertTrue(builder._has_number("Gate " + shape + " after dark."))
+                try:
+                    words = builder.redact("", "Call first: " + shape + " after dark.")
+                except ValueError:
+                    continue
+                self.assertFalse(builder._has_number(words))
+        for words in ("Closed for the 2025-2026 season.", "Closed 2025 - 2026.", "Open (2025/2026) only."):
+            with self.subTest(words=words):
+                self.assertFalse(builder._has_number(words))
+                self.assertEqual(builder.redact("", words), words)
+
+    def test_an_unpublished_row_the_redactor_cannot_clear_does_not_stop_the_list(self):
+        odd = dwr(name="T Other", rule="Gate code 435:555:0143.", number=231, program="Wildlife Management Area")
+        entries = builder.build_listing(layer(dwr(rule="Call first.", program=self.WIA), odd), archive())
+        self.assertEqual([entry["ids"] for entry in entries], [["dwr:230"]])
+        with self.assertRaises(ValueError) as raised:
+            builder.build_listing(layer(dwr(rule="no camping 435:555:0143", program=self.WIA)), archive(earlier()))
+        self.assertIn("dwr:230", str(raised.exception))
+        self.assertNotIn("0143", str(raised.exception))
+
+    def test_udwrs_own_the_landowner_is_left_exactly_as_written(self):
+        """The join of removed words used to work on the words "the landowner" and put a
+        space into UDWR's own "the landowner's". Its words are not the redactor's to touch."""
+        rule = "No hunting without the landowner's written permission. Contact the landowner, the landowner's agent or DWR."
+        for record in (archive(), archive(earlier(asks=rule))):
+            with self.subTest(earlier=bool(record["properties"])):
+                entry = builder.build_listing(layer(dwr(rule=rule, program=self.WIA)), record)[0]
+                self.assertEqual(entry["asks"], rule)
+        self.assertEqual(builder.redact("", rule), rule)
+        self.assertEqual(builder.redact("", "Ask the landowner. Call Dana Example (435) 555-0142."),
+                         "Ask the landowner. Call the landowner " + builder.PHONE_SUB + ".")
+
+    def test_a_name_fragment_in_front_of_the_placeholder_publishes_nothing(self):
+        with self.assertRaises(ValueError):
+            # "Zed" is too far ahead of the number to be collected, but it stands right in
+            # front of a word that was: a name the stems only half knew.
+            builder.redact("", "Zed Pat owns the gate, the far pasture beyond the creek and the old corral. "
+                               "Call Pat (435) 555-0142.")
+
+    def test_the_dated_record_is_proved_clean_before_use(self):
+        with tempfile.TemporaryDirectory(prefix=".test-access-", dir=ROOT) as directory:
+            path = Path(directory) / "record.json"
+            for name, contents in (
+                    ("a number in the wording", archive(earlier(asks="Call (435) 555-0142 first."))),
+                    ("a run-together number", archive(earlier(asks="Call 1(435)-5550143 first."))),
+                    ("no wording", archive(earlier(asks=" "))),
+                    ("no date", {"properties": []}),
+                    ("a date that is not a date", archive(read="2026-13-45")),
+                    ("an id that is not a whole number", archive(earlier(number="230"))),
+                    ("not a record at all", [])):
+                with self.subTest(case=name):
+                    path.write_text(json.dumps(contents), encoding="utf-8")
+                    with self.assertRaises((ValueError, TypeError)):
+                        builder.read_archive(path)
+            path.write_text(json.dumps(archive(earlier(asks="Call first. " + builder.PHONE_SUB))), encoding="utf-8")
+            self.assertEqual(len(builder.read_archive(path)["properties"]), 1)
+
+
 class FileTests(unittest.TestCase):
     def setUp(self):
         self.directory = tempfile.TemporaryDirectory(prefix=".test-access-", dir=ROOT)
         self.addCleanup(self.directory.cleanup)
         self.data_dir = Path(self.directory.name)
         self.output = self.data_dir / "access_contacts.json"
-        self.write_input("raw_wia_properties.json", layer(wia()))
-        self.write_input("raw_dwr_properties.json", layer())
+        self.archive = self.data_dir / "record.json"
+        self.write_input("raw_dwr_properties.json", layer(dwr(rule="Call first.")))
+        self.write_input("record.json", archive())
 
     def write_input(self, filename, contents):
         (self.data_dir / filename).write_text(json.dumps(contents), encoding="utf-8")
 
     def run_builder(self):
-        code = "from pathlib import Path; import sys; from scraper.build_access_contacts import main; sys.exit(main(Path(sys.argv[1])))"
-        return subprocess.run([sys.executable, "-B", "-c", code, str(self.data_dir)],
+        code = ("from pathlib import Path; import sys; from scraper.build_access_contacts import main; "
+                "sys.exit(main(Path(sys.argv[1]), Path(sys.argv[2])))")
+        return subprocess.run([sys.executable, "-B", "-c", code, str(self.data_dir), str(self.archive)],
                               cwd=ROOT, capture_output=True, text=True)
 
     def test_missing_input_exits_one_and_preserves_output_bytes(self):
-        for filename in ("raw_wia_properties.json", "raw_dwr_properties.json"):
+        for filename in ("raw_dwr_properties.json", "record.json"):
             with self.subTest(filename=filename):
                 original = (self.data_dir / filename).read_bytes()
                 (self.data_dir / filename).unlink()
@@ -185,7 +349,7 @@ class FileTests(unittest.TestCase):
                 (self.data_dir / filename).write_bytes(original)
 
     def test_invalid_input_exits_one_and_preserves_output_bytes(self):
-        for filename in ("raw_wia_properties.json", "raw_dwr_properties.json"):
+        for filename in ("raw_dwr_properties.json", "record.json"):
             with self.subTest(filename=filename):
                 original = (self.data_dir / filename).read_bytes()
                 (self.data_dir / filename).write_text("{invalid JSON", encoding="utf-8")
@@ -197,11 +361,37 @@ class FileTests(unittest.TestCase):
                 self.assertEqual(self.output.read_bytes(), sentinel)
                 (self.data_dir / filename).write_bytes(original)
 
+    def test_a_number_in_the_dated_record_exits_one_and_preserves_output_bytes(self):
+        self.write_input("record.json", archive(earlier(asks="Call (435) 555-0142 first.")))
+        sentinel = b'{"previous": "unchanged bytes"}\n'
+        self.output.write_bytes(sentinel)
+        result = self.run_builder()
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("record.json", result.stdout)
+        self.assertNotIn("555", result.stdout)
+        self.assertEqual(self.output.read_bytes(), sentinel)
+
+    def test_the_old_walk_in_access_file_is_not_needed(self):
+        self.assertFalse((self.data_dir / "raw_wia_properties.json").exists())
+        self.assertEqual(self.run_builder().returncode, 0)
+
+    def test_earlier_words_reach_the_file_with_their_date(self):
+        self.write_input("raw_dwr_properties.json", layer(dwr(rule="no camping", program=builder.WIA_TYPE)))
+        self.write_input("record.json", archive(earlier()))
+        result = self.run_builder()
+        self.assertEqual(result.returncode, 0)
+        self.assertEqual(result.stdout.strip(),
+                         "wrote docs/data/ut/access_contacts.json: 1 properties, 1 ask for contact, "
+                         "1 of those on UDWR's earlier listing, 0 with a number")
+        entry = json.loads(self.output.read_text(encoding="utf-8"))["properties"][0]
+        self.assertEqual((entry["earlier"], entry["earlier_read"]), ("Hunters must contact the landowner first.", "2026-10-28"))
+
     def test_second_run_prints_unchanged_and_preserves_date_bytes_and_mtime(self):
         first = self.run_builder()
         self.assertEqual(first.returncode, 0)
         self.assertEqual(first.stdout.strip(),
-                         "wrote docs/data/ut/access_contacts.json: 1 properties, 1 ask for contact, 0 with a number")
+                         "wrote docs/data/ut/access_contacts.json: 1 properties, 1 ask for contact, "
+                         "0 of those on UDWR's earlier listing, 0 with a number")
         old = json.loads(self.output.read_text(encoding="utf-8"))
         old["_built"] = "2000-01-01"
         self.output.write_text(json.dumps(old, indent=1) + "\n", encoding="utf-8")
@@ -214,7 +404,7 @@ class FileTests(unittest.TestCase):
         self.assertEqual(self.output.stat().st_mtime_ns, mtime)
 
     def test_empty_result_is_written_with_metadata(self):
-        self.write_input("raw_wia_properties.json", layer(wia(rule="Foot access only.")))
+        self.write_input("raw_dwr_properties.json", layer(dwr(rule="Foot access only.")))
         result = self.run_builder()
         self.assertEqual(result.returncode, 0)
         output = json.loads(self.output.read_text(encoding="utf-8"))
@@ -224,7 +414,7 @@ class FileTests(unittest.TestCase):
         self.assertEqual(output["_built"], datetime.date.today().isoformat())
 
     def test_unicode_is_written_without_ascii_escapes(self):
-        self.write_input("raw_wia_properties.json", layer(wia(name="T Ex\u00e1mple Ranch")))
+        self.write_input("raw_dwr_properties.json", layer(dwr(name="T Ex\u00e1mple Ranch", rule="Call first.")))
         self.assertEqual(self.run_builder().returncode, 0)
         contents = self.output.read_text(encoding="utf-8")
         self.assertIn("T Ex\u00e1mple Ranch", contents)
@@ -233,12 +423,12 @@ class FileTests(unittest.TestCase):
 
 class RealDataTests(unittest.TestCase):
     def test_every_generated_phone_has_same_ordered_digits_in_source_wording(self):
-        layers = [builder.read_layer(builder.DATA_DIR / filename)
-                  for filename in ("raw_wia_properties.json", "raw_dwr_properties.json")]
+        live = builder.read_layer(builder.DATA_DIR / "raw_dwr_properties.json")
+        record = builder.read_archive(builder.ARCHIVE)
         generated = json.loads((builder.DATA_DIR / "access_contacts.json").read_text(encoding="utf-8"))
         entries = generated["properties"]
-        self.assertTrue(entries == builder.build_properties(*layers),
-                        "Generated property data differs from the current source layers.")
+        self.assertTrue(entries == builder.build_listing(live, record),
+                        "Generated property data differs from the live layer and the dated record.")
         invalid = 0
         for entry in entries:
             digits = re.sub(r"\D", "", entry["contact"] + entry["asks"])
@@ -246,6 +436,46 @@ class RealDataTests(unittest.TestCase):
                 if not isinstance(phone, str) or not re.fullmatch(r"\d{10}", phone) or phone not in digits:
                     invalid += 1
         self.assertEqual(invalid, 0, "Generated phone provenance failures: {}".format(invalid))
+
+    def test_the_dated_record_is_the_old_layer_word_for_word(self):
+        """Rebuilt from the last stored copy of the closed service's layer, in git."""
+        shown = subprocess.run(["git", "show", "20925353:docs/data/ut/raw_wia_properties.json"],
+                               cwd=ROOT, capture_output=True, text=True)
+        if shown.returncode != 0:
+            self.skipTest("the commit that held the old layer is not in this clone")
+        old = builder.build_properties(json.loads(shown.stdout), layer())
+        record = builder.read_archive(builder.ARCHIVE)
+        self.assertEqual(sorted(item["asks"] for item in record["properties"]), sorted(entry["asks"] for entry in old))
+        self.assertEqual(sorted(item["wia_id"] for item in record["properties"]),
+                         sorted(entry["ids"][0].split(":", 1)[1] for entry in old))
+
+    def test_the_published_file_and_the_dated_record_carry_no_number(self):
+        """Counts only: a failure here must not print the number it found."""
+        for path in (builder.DATA_DIR / "access_contacts.json", builder.ARCHIVE):
+            document = json.loads(path.read_text(encoding="utf-8"))
+            words = " ".join(str(item.get(field, "")) for item in document["properties"]
+                             for field in ("asks", "earlier", "contact", "name"))
+            self.assertFalse(builder._has_number(words.replace(builder.PHONE_SUB, "")),
+                             "{} carries a run of seven or more digits".format(path.name))
+
+    def test_earlier_words_are_the_dated_record_word_for_word_on_a_live_walk_in_access_row(self):
+        live = builder.read_layer(builder.DATA_DIR / "raw_dwr_properties.json")
+        record = builder.read_archive(builder.ARCHIVE)
+        kind = {"dwr:" + str(feature["properties"].get("id")): feature["properties"].get("type_")
+                for feature in live["features"]}
+        wording = {"dwr:" + str(item["dwr_id"]): item["asks"] for item in record["properties"]
+                   if item["dwr_id"] is not None}
+        entries = json.loads((builder.DATA_DIR / "access_contacts.json").read_text(encoding="utf-8"))["properties"]
+        dated = [entry for entry in entries if "earlier" in entry]
+        for entry in dated:
+            self.assertEqual(len(entry["ids"]), 1)
+            self.assertEqual(entry["earlier"], wording.get(entry["ids"][0]))
+            self.assertEqual(entry["earlier_read"], record["_last_read"])
+            self.assertEqual(kind.get(entry["ids"][0]), builder.WIA_TYPE)
+            self.assertIsNone(builder.ASK.search(entry["asks"]))
+        for entry in entries:
+            if "earlier" not in entry:
+                self.assertTrue(entry["needs_contact"] and builder.ASK.search(entry["asks"]) or entry["number_listed"])
 
 
 if __name__ == "__main__":

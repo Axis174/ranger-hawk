@@ -117,7 +117,11 @@ function goSuggest() {
   // 6. A property he has to phone before he sets foot on it.
   try {
     if (typeof acList === 'function' && acList().length && out.length < 6) {
-      push('Places that need a call first', acList().length + ' properties want the owner phoned', { tab: 'contacts' });
+      /* Entries kept on the strength of UDWR's earlier listing say to check with the DWR office, so they
+         are not counted as wanting the owner phoned. */
+      const need = acList(), was = need.filter(e => typeof acEarlier === 'function' && acEarlier(e)).length, now = need.length - was;
+      push('Places that need a call first', [now ? now + (now === 1 ? ' property wants' : ' properties want') + ' the owner phoned' : '',
+        was ? was + ' to check with the DWR office first' : ''].filter(Boolean).join(', '), { tab: 'contacts' });
     }
   } catch (e) { /* contacts not loaded */ }
 

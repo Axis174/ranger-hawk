@@ -8,7 +8,7 @@
 
    Data is network-first with a cache fallback: a live refresh wins when there
    is signal, and the last good copy is there when there is none. */
-const VERSION = 'ranger-hawk-v51';
+const VERSION = 'ranger-hawk-v52';
 const SHELL = [
   './', './index.html', './state.js', './app.js', './cams.js', './finder.js', './fishing.js', './contacts.js', './trip.js', './roads.js', './go.js', './site.js', './styles.css', './fonts/ZillaSlab-500.woff2', './fonts/ZillaSlab-600.woff2', './fonts/ZillaSlab-700.woff2', './fonts/PublicSans-var.woff2', './fonts/IBMPlexMono-400.woff2', './fonts/IBMPlexMono-500.woff2', './fonts/IBMPlexMono-600.woff2', './data/ut/cam_rules.json', './data/ut/hunt_units_2026.json', './data/ut/landowner_tags.json',
   './units.js', './data/ut/hunt_table_2026.json', './forecast.js',
@@ -63,13 +63,15 @@ async function mapRange(req) {
 // Keep the saved map's data at its new paths without replacing a newer saved copy.
 async function migrateMapData() {
   const cache = await caches.open(MAPS);
-  for (const newPath of ['./data/ut/units_geo.json', './data/ut/raw_dwr_properties.json', './data/ut/raw_wia_properties.json']) {
+  for (const newPath of ['./data/ut/units_geo.json', './data/ut/raw_dwr_properties.json']) {
     const oldPath = newPath.replace('/ut/', '/');
     const oldResponse = await cache.match(oldPath);
     if (!oldResponse) continue;
     if (!(await cache.match(newPath))) await cache.put(newPath, oldResponse.clone());
     await cache.delete(oldPath);
   }
+  // The Walk-In Access file is no longer drawn (UDWR closed its source in October 2026): drop a saved copy.
+  for (const gone of ['./data/ut/raw_wia_properties.json', './data/raw_wia_properties.json']) await cache.delete(gone);
 }
 
 self.addEventListener('activate', e => {

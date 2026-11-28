@@ -260,10 +260,11 @@ const BLM_FILE = 'maps/blm.pmtiles';        // BLM Utah: designated routes + are
    phone; MapLibre shades the hills from the same tiles. */
 const DEM_FILES = ['maps/terrain-utah.pmtiles', 'maps/terrain-detail.pmtiles', 'maps/terrain-sharp.pmtiles'];   // zoom 0-10, 11, 12
 const DEM_MAXZOOM = 12;
+const WIA_TYPE = 'Walk In Access';   // type_ as UDWR's property layer spells it
 const MAP_CACHE = 'ranger-hawk-maps';
 const MAP_ASSETS = ['vendor/maplibre-gl.js', 'vendor/maplibre-gl.css', 'vendor/pmtiles.js', 'vendor/basemaps.js', 'vendor/maplibre-contour.js',
   'maps/sprites/light.json', 'maps/sprites/light.png', 'maps/sprites/light@2x.json', 'maps/sprites/light@2x.png',
-  'data/' + STATE + '/units_geo.json', 'data/' + STATE + '/raw_dwr_properties.json', 'data/' + STATE + '/raw_wia_properties.json']
+  'data/' + STATE + '/units_geo.json', 'data/' + STATE + '/raw_dwr_properties.json']
   .concat(['Noto Sans Regular', 'Noto Sans Medium', 'Noto Sans Italic'].flatMap(f =>
     ['0-255', '256-511', '8192-8447'].map(r => 'maps/fonts/' + encodeURIComponent(f) + '/' + r + '.pbf')));
 let MAP = null, mapLibs = null;
@@ -544,18 +545,19 @@ async function initMap() {
   MAP.on('moveend', () => { try { const c = MAP.getCenter(); localStorage.setItem('ha.mapview', JSON.stringify({ c: [c.lng, c.lat], z: MAP.getZoom() })); } catch (e) { /* private mode */ } });
   MAP.on('load', async () => {
     const grab = async f => { try { const j = await (await fetch('data/' + STATE + '/' + f)).json(); return j && !j.offline ? j : null; } catch (e) { return null; } };
-    const [dwr, wia, ug] = await Promise.all([grab('raw_dwr_properties.json'), grab('raw_wia_properties.json'), grab('units_geo.json')]);
+    const [dwr, ug] = await Promise.all([grab('raw_dwr_properties.json'), grab('units_geo.json')]);
     if (!MAP || !MAP.getStyle()) return;
     if (dwr) {
+      /* Walk-In Access is drawn from the same UDWR layer as every other DWR property: the rows UDWR types
+         "Walk In Access", read fresh every day. The separate Walk-In Access file came from a map service UDWR
+         closed to the public in late October 2026; its shapes were last read on 28 October and are not drawn. */
+      const IS_WIA = ['==', ['get', 'type_'], WIA_TYPE], NOT_WIA = ['!=', ['get', 'type_'], WIA_TYPE];
       MAP.addSource('dwr', { type: 'geojson', data: dwr });
-      MAP.addLayer({ id: 'dwr-fill', type: 'fill', source: 'dwr', paint: { 'fill-color': '#1B6A5C', 'fill-opacity': 0.22 } });
-      MAP.addLayer({ id: 'dwr-line', type: 'line', source: 'dwr', paint: { 'line-color': '#1B6A5C', 'line-width': 1.2 } });
+      MAP.addLayer({ id: 'dwr-fill', type: 'fill', source: 'dwr', filter: NOT_WIA, paint: { 'fill-color': '#1B6A5C', 'fill-opacity': 0.22 } });
+      MAP.addLayer({ id: 'dwr-line', type: 'line', source: 'dwr', filter: NOT_WIA, paint: { 'line-color': '#1B6A5C', 'line-width': 1.2 } });
+      MAP.addLayer({ id: 'wia-fill', type: 'fill', source: 'dwr', filter: IS_WIA, paint: { 'fill-color': '#B7791F', 'fill-opacity': 0.25 } });
+      MAP.addLayer({ id: 'wia-line', type: 'line', source: 'dwr', filter: IS_WIA, paint: { 'line-color': '#B7791F', 'line-width': 1.2, 'line-dasharray': [2, 1] } });
       MAP.addLayer({ id: 'dwr-name', type: 'symbol', source: 'dwr', minzoom: 10, layout: { 'text-field': ['get', 'name'], 'text-font': ['Noto Sans Medium'], 'text-size': 11, 'text-max-width': 8 }, paint: { 'text-color': '#0F4A40', 'text-halo-color': '#fff', 'text-halo-width': 1.2 } });
-    }
-    if (wia) {
-      MAP.addSource('wia', { type: 'geojson', data: wia });
-      MAP.addLayer({ id: 'wia-fill', type: 'fill', source: 'wia', paint: { 'fill-color': '#B7791F', 'fill-opacity': 0.25 } });
-      MAP.addLayer({ id: 'wia-line', type: 'line', source: 'wia', paint: { 'line-color': '#B7791F', 'line-width': 1.2, 'line-dasharray': [2, 1] } });
     }
     if (ug && ug.units) {
       UNITS = UNITS || ug.units;
@@ -585,7 +587,7 @@ async function initMap() {
       const ar = roadsOn && MAP.getLayer('blm-areas') ? MAP.queryRenderedFeatures(e.point, { layers: ['blm-closed', 'blm-areas'] })[0] : null;
       if (!hit && !un.length && !lc && !rd && !ar) return;
       const pr = hit ? hit.properties : {};
-      const nm = pr.name || pr['UDWR.DWRADMIN.WIA_Properties.Name'] || '';
+      const nm = pr.name || '';
       let rdHtml = '';
       if (rd) {
         const q = rd.properties, stt = mvStatus(q), blm = q.src === 'blm';
@@ -599,9 +601,7 @@ async function initMap() {
         const d = ar.properties.d, rule = { Open: 'Open: cross-country travel allowed', Limited: 'Limited: stay on designated or existing routes', Closed: 'CLOSED to motor vehicles' }[d] || d;
         rdHtml += `<span style="font-size:11.5px"><b>BLM travel rule here:</b> ${esc(rule)}${ar.properties.a ? ' (' + esc(ar.properties.a) + ')' : ''}${!rd && d === 'Limited' ? '<br><i>No BLM route drawn here. BLM has published routes for southern and eastern Utah but almost none for the West Desert and Box Elder; the area rule still applies.</i>' : ''}</span><hr class="pophr">`;
       }
-      const acId = hit && (hit.layer.id === 'wia-fill'
-        ? 'wia:' + String(pr[Object.keys(pr).find(k => k.endsWith('WIA_Properties.PropertyID'))] || '').replace(/[{}]/g, '').toLowerCase()
-        : 'dwr:' + pr.id);
+      const acId = hit && 'dwr:' + pr.id;
       const ac = acId && typeof acFor === 'function' ? acFor(acId) : null;
       const popupHTML = names => rdHtml +
         (nm ? `<b>${esc(nm)}</b><br>${hit.layer.id === 'wia-fill' ? 'Walk-In Access property' : esc(pr.type_ || 'DWR property')}<br>` : '') +
@@ -869,9 +869,9 @@ function vContacts() {
   h += `</div>`;
 
   h += `<div class="sec-title">Walk-In Access &mdash; landowner contact required</div><div class="card">`;
-  if (typeof acList === 'function' && acList().length > 0) h += acList().map(entry => `<button class="row" data-ac="${esc(entry.ids[0])}" style="--g:var(--warn)"><span class="pill"></span>
-    <span><span class="t">${esc(entry.name)}</span><span class="s">${esc(entry.county)} Co. &middot; ${esc(entry.program)}</span></span>
-    <span class="v">call<small>first</small></span></button>`).join('');
+  if (typeof acList === 'function' && acList().length > 0) h += acList().map(entry => { const was = typeof acEarlier === 'function' && acEarlier(entry); return `<button class="row" data-ac="${esc(entry.ids[0])}" style="--g:var(--warn)"><span class="pill"></span>
+    <span><span class="t">${esc(entry.name)}</span><span class="s">${esc(entry.county)} Co. &middot; ${esc(entry.program)}${was ? ' &middot; from UDWR\'s earlier listing' : ''}</span></span>
+    <span class="v">${was ? 'check' : 'call'}<small>first</small></span></button>`; }).join('');
   else h += (DB.config.wia_landowner_calls || []).map((w, i) => `<button class="row" data-wia="${i}" style="--g:var(--warn)">
     <span class="pill"></span>
     <span><span class="t">${esc(w.property)}</span><span class="s">${esc(w.county)} Co. &middot; ${w.acres} ac</span></span>
@@ -888,10 +888,12 @@ function vContacts() {
 
   if (DB.community) {
     const items = (DB.community.items || []).slice(0, 12);
-    h += `<div class="sec-title">Community chatter</div><div class="card">`;
+    /* UDWR's own news page and nothing else. Reddit's feeds were listed here too until Reddit switched them
+       off in November 2026. The line under each title is the day UDWR published it. */
+    h += `<div class="sec-title">UDWR news</div><div class="card">`;
     h += items.length ? items.map(it => `<a class="row" href="${esc(it.url)}" target="_blank" rel="noopener" style="--g:var(--muted);text-decoration:none">
       <span class="pill"></span>
-      <span><span class="t">${esc(it.title)}</span><span class="s">${esc(it.source)}</span></span>
+      <span><span class="t">${esc(it.title)}</span><span class="s">${esc((typeof acDay === 'function' && acDay(it.created)) || it.source)}</span></span>
       <span class="v">&rsaquo;</span></a>`).join('') : '<p class="empty">Nothing collected yet.</p>';
     h += `</div>`;
     h += `<div class="sec-title">Check these yourself</div><div class="card">`;

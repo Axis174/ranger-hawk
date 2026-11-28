@@ -1,0 +1,44 @@
+{
+ "_source": "Utah Division of Wildlife Resources, Walk-In Access map service (ram_WIA_PROD_v2, layer 1), as the daily job last read it on 2026-10-28. UDWR closed the service to the public: every run from 2026-10-29 was answered 403. The wording is UDWR's own (its SpecialRestrict field) with landowners' names and numbers removed and runs of spaces closed up; nothing else is changed.",
+ "_last_read": "2026-10-28",
+ "_made": "2026-11-28, by build_properties() in scraper/build_access_contacts.py from the last stored copy of the layer (docs/data/ut/raw_wia_properties.json at commit 20925353, 78 properties). These six are the ones whose wording asked for contact with the landowner or for written permission.",
+ "_dwr_id": "The id of the same property in UDWR's public-access property layer (dwr_properties), matched by name and county on 2026-11-28. null means that layer has no property by this name: the wording is kept for the record and is not shown.",
+ "properties": [
+  {
+   "dwr_id": null,
+   "wia_id": "10e6d2d8-a3de-47ee-9105-efe387829e92",
+   "county": "Beaver",
+   "asks": "There is a portion of this property that is not open for public access. This portion has \"No Trespassing\" signs and should be clearly marked. Do not enter this area without written permission from the landowner."
+  },
+  {
+   "dwr_id": 364,
+   "wia_id": "59fc69c9-4230-4a72-94e9-98572ef31e16",
+   "county": "Box Elder",
+   "asks": "Hunters must speak directly with landowner to set up a date to hunt (do not leave message). Hunters who are denied access should contact the Ogden DWR office."
+  },
+  {
+   "dwr_id": 374,
+   "wia_id": "a7494155-f8a1-4530-8c63-d246b8eabfc4",
+   "county": "Box Elder",
+   "asks": "Hunters must contact the landowner by phone prior to going to the property. This property may limit the number of hunters on it at a given time. Any hunters being denied access should contact the DWR Ogden office."
+  },
+  {
+   "dwr_id": 379,
+   "wia_id": "d46b1a07-01ed-4672-a5c5-1f4f15c7f4a0",
+   "county": "Box Elder",
+   "asks": "Before accessing the property you must contact the landowner. Anyone being denied access should contact the DWR immediately."
+  },
+  {
+   "dwr_id": 380,
+   "wia_id": "1ac206f7-6aa2-4852-ba4e-8708adb4ee20",
+   "county": "Box Elder",
+   "asks": "All hunters must contact the landowner prior to accessing the property. Any hunters being denied access should contact the DWR immediately."
+  },
+  {
+   "dwr_id": 420,
+   "wia_id": "65cf2187-36d0-4f03-8988-61688fc18472",
+   "county": "Emery",
+   "asks": "No watercraft of any type. No fishing on the dike on the North end of the lake. It is too steep to access and there is no shoreline. The landowner may launch a boat in order to maintain pond gates, structures, etc. Otherwise, no other watercraft are allowed on the pond. No hunting or trapping on this property without the landowner's written permission. No swimming."
+  }
+ ]
+}

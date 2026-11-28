@@ -121,7 +121,8 @@ Service forecast for that spot when there is a signal.
 
 **Map** — all of Utah, offline. Roads, dirt two-tracks (brown dashes), trails
 (brown dots), water and place names, with DWR properties in green, Walk-In
-Access in amber, big game hunt unit lines in purple and the access points as
+Access in amber (the rows UDWR's property layer types "Walk In Access", read
+fresh every day), big game hunt unit lines in purple and the access points as
 dots you can tap. Tap anywhere for the property and hunt units at that spot. The
 GPS button follows you with no signal. **Save map for offline** stores the 65 MB
 map on the phone once; after that the map never needs a connection.
@@ -236,6 +237,10 @@ drew. Points you enter stay on the phone.
 landowners who must be phoned before you set foot on the property, and Utah's
 written-permission law spelled out. Where UDWR asks you to phone the owner first, the app
 says so in UDWR's own words and points you at UDWR's Walk-In Access map for the number.
+Three of the five properties are there on the strength of UDWR's older Walk-In Access
+map service, which UDWR closed to the public in late October 2026: its words are shown
+apart from the current ones, with the day they were last read (28 October 2026), and the
+note says to check with the DWR office because the current listing does not repeat them.
 It does not carry landowners' personal numbers: this repository is public, and they did
 not agree to be in it.
 
@@ -280,9 +285,9 @@ Everything lands in `docs/data/ut/`.
 | `fishing_places.json` | 435 places to fish, with the rules each is linked to. Built by `scraper/build_fishing_places.py` |
 | `fishing_notices.json` | UDWR's list of emergency changes to the fishing guidebook, read **daily** |
 | `config.json` | The twelve anchor towns, contacts, landowner calls, permits, trespass law |
-| `access_contacts.json` | Properties where UDWR asks you to phone the owner first, in UDWR's wording with the owner's name and number removed. Built by `scraper/build_access_contacts.py` from the two property layers. |
+| `access_contacts.json` | Properties where UDWR asks you to phone the owner first, in UDWR's wording with the owner's name and number removed. Built by `scraper/build_access_contacts.py` from UDWR's property layer (`raw_dwr_properties.json`) and a dated record of what its closed Walk-In Access service last said (`scraper/hunting/walk_in_access_listing_2026-10-28.json`). An entry with `earlier` and `earlier_read` is one of those. |
 | `raw_*.json` | Verbatim upstream pulls, kept so diffs are auditable |
-| `community.json` | UDWR news and Reddit, filtered for relevance |
+| `community.json` | UDWR news, filtered for relevance (Reddit was read too until it switched off its feeds in November 2026) |
 | `changelog.json` | Last 60 runs: what changed, field by field |
 
 The hunt-type lists are a separate nightly ArcGIS pull. The producer discovers
@@ -355,14 +360,16 @@ stops with a plain message if one of the three ids is missing from `anchors`.
   species and stocking; not regulations)
 - UDWR 2026-27 Waterfowl, Upland Game and Turkey Guidebook
 - UDWR 2026 Big Game Field Regulations and Application Guidebooks
-- UDWR ArcGIS services: Walk-In Access, pheasant release areas, all public
-  properties, commercial hunting areas, big game hunt boundaries
+- UDWR ArcGIS services: pheasant release areas, all public properties (which
+  carry Walk-In Access), commercial hunting areas, big game hunt boundaries.
+  UDWR's older Walk-In Access map service was read until UDWR closed it to the
+  public (last read 2026-10-28)
 - UGRC county and NHD lake geometry
 - Road routing: OSRM
 
 ### What the refresh actually watches
 Not just "did the file change" — it diffs **specific fields** and reports them:
-WIA `PrimaryPurpose`, `SeasonalClosure`, `SpecialRestrict`, `Status`; property
+property
 `closureDates` and `restrictions`; CHA `Status` and contact details; pheasant
 release `Location` and `Hunt`. Guidebook PDFs are hashed, so a reissue is
 flagged loudly — those need a human read, because season tables are the one
@@ -690,23 +697,16 @@ the app says.
 
 **Facebook and Instagram are deliberately not scraped.** They are auth-walled,
 their terms forbid it, and anything built on them breaks within weeks and risks
-the account. What is used instead: UDWR's news page, Reddit's public feeds, and
-a hand-curated watch list in the app that you check yourself.
+the account. What is used instead: UDWR's news page and a hand-curated watch
+list in the app that you check yourself.
 
-**How Reddit is read (rebuilt 2026-09-20).** Tested that day: Reddit returns an
-empty feed for any search by a logged-out reader, and allows an anonymous reader
-about one request per half minute. So the job reads the newest 100 posts of six
-communities, one at a time, waiting exactly as long as Reddit's own
-`x-ratelimit-reset` header says. National hunting communities (r/Hunting,
-r/elkhunting, r/bowhunting, r/Waterfowl) are filtered for Utah place names; Utah
-communities (r/Utah, r/SaltLakeCity) are filtered for hunting words. Matches are
-kept for 60 days, because most days have none. This adds about five minutes to
-the daily run. r/utahhunting was dropped: its only post dates from 2022.
-
-It is still the most fragile source here. Reddit has said its public feeds may
-close, and since November 2025 a new API key needs Reddit's approval even for a
-personal read-only script, under terms that are non-commercial. If the feed
-dies the app loses nothing else; failures are logged in `changelog.json`.
+**Reddit is no longer read (retired 2026-11-28).** From 2026-09-20 the job read
+the newest posts of six communities through Reddit's public feeds. Reddit
+switched those feeds off: every request since the run of 2026-11-17 19:48 UTC
+has come back 404, and Reddit's `robots.txt` now disallows every crawler. There is no route
+left that a small script may use, so the six feeds were removed rather than
+worked around, and the posts an earlier run had kept were taken out of
+`community.json` the same day. The list in the app is titled "UDWR news".
 
 ---
 

@@ -337,7 +337,7 @@ async function run() {
     ok('forecast.js calls the slot once, so it is never inside a factor row or a card', (fx.match(/paidLink\(/g) || []).length === 1, String((fx.match(/paidLink\(/g) || []).length));
     ok('go.js has the two rows', /tab: 'privacy'/.test(go) && /tab: 'money'/.test(go));
     ok('index.html loads site.js after go.js', idx.indexOf('<script src="go.js"></script>\n<script src="site.js"></script>') > 0);
-    ok('sw.js is v51 and lists site.js and paid_links.json', /VERSION = 'ranger-hawk-v51'/.test(sw) && sw.indexOf("'./site.js'") > 0 && sw.indexOf("'./data/ut/paid_links.json'") > 0);
+    ok('sw.js is v52 and lists site.js and paid_links.json', /VERSION = 'ranger-hawk-v52'/.test(sw) && sw.indexOf("'./site.js'") > 0 && sw.indexOf("'./data/ut/paid_links.json'") > 0);
     const scripts = (idx.match(/<script\b[^>]*>/g) || []).filter(t => !/type="application\/ld\+json"/.test(t));   // the structured data in <head> is not an app script
     ok('index.html loads state.js first before app.js and sw.js lists it', scripts[0] === '<script src="state.js">' && scripts.indexOf('<script src="app.js">') > 0 && sw.indexOf("'./state.js'") > 0);
   }
@@ -425,6 +425,18 @@ async function run() {
       const served = [];
       for (const u of shell) served.push([u, await swGet(off, u)]);
       ok('good update: with no signal the new worker serves every shell file from the new cache', served.every(([u, b]) => b === 'new:' + swUrl(u)), served.filter(([u, b]) => b !== 'new:' + swUrl(u)).map(([u, b]) => u + '=' + b).join());
+    }
+
+    /* A phone that saved the map while the Walk-In Access file still existed: the update drops that one
+       saved file, at either of its old addresses, and leaves every other saved file alone. The app no
+       longer asks for it (UDWR closed its source in October 2026), so a kept copy would only take room. */
+    {
+      const caches = swCaches({ 'ranger-hawk-maps': Object.assign({ 'data/ut/raw_wia_properties.json': 'WIA-saved', 'data/raw_wia_properties.json': 'WIA-older' }, MAPS) });
+      const first = await swUpdate(OLD_SRC, caches, swNetwork('old'));
+      const r = await swUpdate(SW_SRC, caches, swNetwork('new'));
+      ok('good update: a saved copy of the retired Walk-In Access file is dropped and the other saved maps are untouched',
+        first.installed && r.installed && JSON.stringify(swDump(caches)['ranger-hawk-maps']) === JSON.stringify(SAVED), JSON.stringify(Object.keys(swDump(caches)['ranger-hawk-maps'] || {})));
+      ok('the app and the worker no longer name the Walk-In Access file', !/raw_wia_properties/.test(fs.readFileSync(path.join(ROOT, 'docs', 'app.js'), 'utf8')) && (SW_SRC.match(/raw_wia_properties/g) || []).length === 2 && !fs.existsSync(path.join(ROOT, 'docs', 'data', 'ut', 'raw_wia_properties.json')));
     }
   }
 
