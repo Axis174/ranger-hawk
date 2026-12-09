@@ -223,12 +223,12 @@ jobs:
   #     hours before it (only once the repo variable DAWN_TRIGGER is on). The
   #     trigger asks once a day, 24 hours apart (25 on the day the clocks go
   #     back), so a working trigger always has a run inside 26 hours, however
-  #     late GitHub's scheduled run is; between 2026-11-26 and 2026-12-08 it
-  #     was up to 21 hours 40 minutes late, and on one day there was none. The
-  #     price: a trigger that stops is reported by the first scheduled run more
-  #     than 26 hours after its last run, which can be a day later than the day
-  #     it stopped. Any run asked for counts, so a Run workflow click hides a
-  #     dead trigger for a day;
+  #     late GitHub's scheduled run is; between 2026-11-26 and 2026-12-08
+  #     one was at least 21 hours 40 minutes late, and one day's never came.
+  #     The price: a trigger that stops is reported by the first scheduled run
+  #     more than 26 hours after its last run, which can be a day later than
+  #     the day it stopped. Any run asked for counts, so a Run workflow click
+  #     hides a dead trigger for up to 26 hours;
   #   - someone ticks alarm_test on Run workflow, to see the alarm work.
   # The issue is closed by hand, so an open refresh-red issue means a red day
   # nobody has dealt with yet.

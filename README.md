@@ -756,9 +756,9 @@ jobs may be dropped". It gives no limit. Its one piece of advice, a minute away
 from the top of the hour, is already taken.
 
 It did not get better afterwards. In the 13 days from 2026-11-26 to 2026-12-08
-only 12 scheduled runs happened, three of them began more than 12 hours late,
-and one at least 21 hours 40 minutes late (created 2026-12-02 08:55 UTC, with
-no refresh in the 32 hours 53 minutes before it).
+only 12 scheduled runs happened, at least three of them began more than 12
+hours late, and one at least 21 hours 40 minutes late (created 2026-12-02 08:55
+UTC, with no refresh in the 32 hours 53 minutes before it).
 
 A run that is *asked for* is not held up that way. Of the seven pushes still
 in GitHub's event log on 2026-11-25, six started a run (the seventh touched no
@@ -790,8 +790,8 @@ The workflow's last job, `alarm`, opens an issue in this repo labelled
 green, whatever started the run, and adds a line to that issue for each later
 red day. Once the repo variable `DAWN_TRIGGER` is `on`, GitHub's own scheduled
 run also reports when no run was asked for in the 26 hours before it
-(any run asked for counts, so a Run workflow click that day hides a dead
-trigger for that day). The issue is closed by hand, so an open one means a red
+(any run asked for counts, so a Run workflow click hides a dead trigger for up
+to 26 hours). The issue is closed by hand, so an open one means a red
 day nobody has dealt with:
 
 ```bash

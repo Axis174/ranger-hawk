@@ -76,8 +76,9 @@ this uses one; GitHub's standard runners are free for a public repo.
 ## When it stops
 
 The usual cause is the token reaching its year. GitHub emails the owner before
-that, and with `DAWN_TRIGGER` on a `refresh-red` issue appears within a day
-or two of the last run it asked for.
+that, and with `DAWN_TRIGGER` on a `refresh-red` issue appears about one to
+two days after the last run it asked for (three if GitHub drops a scheduled
+run in between).
 Make a new token as in step 1 and repeat step 3. Nothing else changes.
 
 Cloudflare publishes no promise about how punctually a cron trigger fires. If
