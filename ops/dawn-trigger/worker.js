@@ -75,7 +75,7 @@ export default {
     // Thrown so the failure shows in Cloudflare's own log for this Worker. The
     // refresh workflow can notice too: when the repo variable DAWN_TRIGGER is
     // on, GitHub's own scheduled run opens an issue if no run was asked for in
-    // the 20 hours before it.
+    // the 26 hours before it.
     throw new Error(`dawn trigger failed: ${last}`);
   },
 

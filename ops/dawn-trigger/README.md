@@ -49,10 +49,13 @@ nowhere else: not in chat, not in this repo, not in a note.
    ```
 
    Paste the token when the terminal asks. Cloudflare never shows it again.
-4. **Switch on the check that watches the trigger.** In the repo: *Settings →
+4. **Switch on the check that watches the trigger, the day after.** Once the
+   first morning run has shown up on the Actions page, in the repo: *Settings →
    Secrets and variables → Actions → Variables → New repository variable*,
    name `DAWN_TRIGGER`, value `on`. From then on GitHub's own late run opens a
-   `refresh-red` issue on any day the trigger asked for no run.
+   `refresh-red` issue when no run was asked for in the 26 hours before it.
+   (Set it before the first morning run and that evening's check reports a
+   trigger that has not had its first morning yet.)
 
 The dashboard does the same as steps 2 and 3 without a terminal: *Workers &
 Pages → Create → Worker*, paste `worker.js`, then under the Worker's settings
@@ -73,8 +76,8 @@ this uses one; GitHub's standard runners are free for a public repo.
 ## When it stops
 
 The usual cause is the token reaching its year. GitHub emails the owner before
-that, and with `DAWN_TRIGGER` on a `refresh-red` issue appears the first day
-no run is asked for.
+that, and with `DAWN_TRIGGER` on a `refresh-red` issue appears within a day
+or two of the last run it asked for.
 Make a new token as in step 1 and repeat step 3. Nothing else changes.
 
 Cloudflare publishes no promise about how punctually a cron trigger fires. If

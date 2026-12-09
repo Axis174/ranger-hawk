@@ -755,6 +755,11 @@ during periods of high loads of GitHub Actions workflow runs", and "some queued
 jobs may be dropped". It gives no limit. Its one piece of advice, a minute away
 from the top of the hour, is already taken.
 
+It did not get better afterwards. In the 13 days from 2026-11-26 to 2026-12-08
+only 12 scheduled runs happened, three of them began more than 12 hours late,
+and one at least 21 hours 40 minutes late (created 2026-12-02 08:55 UTC, with
+no refresh in the 32 hours 53 minutes before it).
+
 A run that is *asked for* is not held up that way. Of the seven pushes still
 in GitHub's event log on 2026-11-25, six started a run (the seventh touched no
 watched file) and each of those runs was created one or two seconds after its
@@ -784,7 +789,7 @@ The workflow's last job, `alarm`, opens an issue in this repo labelled
 `refresh-red` and assigned to the repo owner when the refresh job does not end
 green, whatever started the run, and adds a line to that issue for each later
 red day. Once the repo variable `DAWN_TRIGGER` is `on`, GitHub's own scheduled
-run also reports a day on which no run was asked for in the 20 hours before it
+run also reports when no run was asked for in the 26 hours before it
 (any run asked for counts, so a Run workflow click that day hides a dead
 trigger for that day). The issue is closed by hand, so an open one means a red
 day nobody has dealt with:

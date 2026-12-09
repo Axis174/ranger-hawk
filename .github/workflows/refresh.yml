@@ -219,13 +219,16 @@ jobs:
   #     run replaced in the queue, is not reported. A job cut off by GitHub (a
   #     time limit, a lost runner) should be reported too, but GitHub's
   #     documentation does not say and it has not been seen;
-  #   - GitHub's own scheduled run finds that no run was asked for in the 20
+  #   - GitHub's own scheduled run finds that no run was asked for in the 26
   #     hours before it (only once the repo variable DAWN_TRIGGER is on). The
-  #     trigger asks at 10:10 or 11:10 UTC and the scheduled run has started
-  #     between 14:10 and 22:36 UTC, so 20 hours takes in today's and leaves out
-  #     yesterday's. Two limits: any run asked for counts, so a Run workflow
-  #     click that day hides a dead trigger for that day; and a scheduled run
-  #     more than about 19 hours late would report a trigger that did fire;
+  #     trigger asks once a day, 24 hours apart (25 on the day the clocks go
+  #     back), so a working trigger always has a run inside 26 hours, however
+  #     late GitHub's scheduled run is; between 2026-11-26 and 2026-12-08 it
+  #     was up to 21 hours 40 minutes late, and on one day there was none. The
+  #     price: a trigger that stops is reported by the first scheduled run more
+  #     than 26 hours after its last run, which can be a day later than the day
+  #     it stopped. Any run asked for counts, so a Run workflow click hides a
+  #     dead trigger for a day;
   #   - someone ticks alarm_test on Run workflow, to see the alarm work.
   # The issue is closed by hand, so an open refresh-red issue means a red day
   # nobody has dealt with yet.
@@ -275,7 +278,7 @@ jobs:
           fi
 
           if [ "$EVENT" = "schedule" ] && [ "$DAWN_TRIGGER" = "on" ]; then
-            since=$(date -u -d '20 hours ago' +%Y-%m-%dT%H:%M:%SZ)
+            since=$(date -u -d '26 hours ago' +%Y-%m-%dT%H:%M:%SZ)
             asked=$(gh api -X GET "repos/$GH_REPO/actions/workflows/refresh.yml/runs" \
               -f event=workflow_dispatch -f "created=>=$since" -f per_page=1 \
               --jq '.total_count' 2>/dev/null) || asked=unknown
@@ -284,7 +287,7 @@ jobs:
             echo "runs asked for since $since: $asked"
             if [ "$asked" = "0" ]; then
               add "Dawn trigger silent $day" \
-                "$day (UTC): no run was asked for in the last 20 hours, so the dawn trigger did not fire and GitHub's own late run was the only refresh. ops/dawn-trigger/README.md says where to look; a lapsed token is the usual cause. $RUN_URL"
+                "$day (UTC): no run was asked for in the last 26 hours, so the dawn trigger has stopped and GitHub's own late run is the only refresh. ops/dawn-trigger/README.md says where to look; a lapsed token is the usual cause. $RUN_URL"
             elif [ "$asked" = "unknown" ]; then
               echo "::warning title=Dawn trigger not checked::the list of runs could not be read"
             fi
