@@ -172,11 +172,11 @@ showing ten inches or more, scores +1 from 1 October to 15 November and names th
 gauge, its elevation and its distance; elsewhere the factor is silent. Since v53 the snow
 factor is worded from the papers behind it, one sentence per species (moderate for mule
 deer, weak for elk; `research/2026-11-16_snow-on-the-ground-evidence.md`). Since v54 the
-same reading from 16 November to 15 December is shown and not scored, with its own
-sentence: the studies tie snow to the start of the move off summer range, and the Wyoming
-count's snow effect shrinks as the season goes on; the 15 November cutoff is the screen's
-own judgement (`FX_SNOW_SCORED_TO` in docs/forecast.js). Hard freeze keeps the whole
-window. `?fx=<unit-slug>`
+same reading from 16 November to 15 December is shown and not scored, as weak for both
+species, with its own sentence: in the one Wyoming autumn that linked snow to the start,
+the link between deeper snow and more deer counted weakened as that autumn went on; the
+15 November cutoff is the screen's own judgement (`FX_SNOW_SCORED_TO` in
+docs/forecast.js). Hard freeze keeps the whole window. `?fx=<unit-slug>`
 opens the app on this screen with that unit as the spot; every static unit page links to
 it in the same words as the sheet's button (`H_FX_WORDS` in docs/units.js), and with
 `?unit=` as well the screen wins and no sheet opens. Three event names,
