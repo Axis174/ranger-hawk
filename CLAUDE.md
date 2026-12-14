@@ -36,7 +36,7 @@ Ranger Hawk (rangerhawk.com, formerly Utah Hunt Atlas) is Pete's personal, insta
 - Anything a hunter or angler would rely on to stay legal, the wording on the site, and what is built in what order are judgment calls: bring options and a recommendation, do not assume.
 
 ## Where things go
-- Everything Ranger Hawk stays in ~/Documents/Hunt-2026 (Pete's decision, 2026-10-05). Nothing is written to an HRI or Axis folder, SharePoint or OneDrive. HRI files may be read as a pattern when Pete asks and are never changed.
+- Everything Ranger Hawk stays in ~/Documents/Hunt-2026 (Pete's decision, 2026-10-05). Nothing is written to an HRI or Axis folder, SharePoint or OneDrive, with one exception: the Ranger Hawk team's own SharePoint site (Pete, 2026-12-14). HRI files may be read as a pattern when Pete asks and are never changed.
 - Save points: ~/Documents/Hunt-2026/session-handoffs/, numbered *ranger-hawk*_SAVE_POINT_NN.md, line 2 starting BRIEF:, a row at the top of that folder's _INDEX.md, the model plan for what is left, and a Fable / hands / checker / Codex table.
 - Codex packets: ~/Documents/Hunt-2026/codex-packets/. Codex gets the repo only, as a fresh git clone outside Documents (for example ~/RangerHawk-Codex), never pushes, and its branch comes back by git fetch. Delete the clone once merged.
 - Links to files in replies are full paths in a final "Files:" block.
