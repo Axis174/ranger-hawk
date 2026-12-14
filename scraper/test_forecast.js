@@ -378,7 +378,7 @@ async function app(opts = {}) {
   W = await snowWeek([gauge({ depth_in: 30, date: '2026-07-14' })]);
   ok('deep snow in July is left-over snowpack, not a push: nothing outside 1 October to 15 December', !W.T.fxSignal([july], 0, 'deer', Date.parse('2026-07-15T13:00:00Z'), undefined, SPOT).factors.some(f => f.k === 'Snow on the ground'));
   /* v54: scored 1 October to 15 November, shown at 0 from 16 November to 15 December, gone after. One gauge
-     reading per edge date, all at the fixture spot, so each day finds a reading dated that day. */
+     reading per edge date, all at the fixture spot, so each day finds a reading no more than a day old. */
   W = await snowWeek(['2026-09-30', '2026-10-01', '2026-11-15', '2026-11-16', '2026-12-15', '2026-12-16'].map(date => gauge({ date })));
   const SCORED = { deer: snowF.why, elk: snowE.why };   // checked word for word above
   const LATE = "About 12 inches of snow on the ground at Test Gauge (9,100 ft, 8 miles away). Shown, not scored after 15 November: a Wyoming count of mule deer at a highway underpass, in one of its two autumns, linked the start of the migration to about ten inches of snow early in the season, and the link between deeper snow and more deer counted weakened as that autumn went on. The cutoff date is this screen's own judgement, not a figure from a paper.";

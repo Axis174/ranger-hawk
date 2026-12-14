@@ -452,7 +452,7 @@ function fxOpeners(key, sp, units) {
    elk as a hunch (research/2026-11-16_snow-on-the-ground-evidence.md).
    Since v54 it scores from 1 October to 15 November only. From 16 November to
    15 December the same reading is shown at direction 0 and as weak for both
-   species, the way wind and the moon are shown: in Rittenhouse 2015's 2010
+   species, the way wind and the moon are shown at direction 0: in Rittenhouse 2015's 2010
    autumn, the one where snow depth made the top model, the snow-by-day-of-
    season term is negative, so the link between deeper snow and more deer
    counted weakened as that autumn went on. Monteith 2011's Sierra Nevada does
