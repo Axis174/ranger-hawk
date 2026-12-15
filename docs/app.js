@@ -657,6 +657,7 @@ function vToday() {
   h += `</section><div class="t-trip">${typeof cardTrip === 'function' ? cardTrip() : ''}</div></div>`;
   h += todayFacts(up, on);
   h += cardConditions();
+  h += typeof cardFeatured === 'function' ? cardFeatured() : '';
 
   let open = `<div class="sec-title" id="open-now">Open right now</div><div class="card">`;
   open += on.length ? on.map(x => `<button class="row" data-season="${esc(x.s.id)}" style="--g:${GC[x.s.group] || 'var(--accent)'}">
@@ -1041,7 +1042,7 @@ function renderChrome() {
     + (hidden ? `<button data-go="1"${onBar.every(([k]) => k !== tab) ? ' aria-current="page"' : ''}>
       <span style="position:relative"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg>${n && GO_BAR.indexOf('remind') < 0 ? `<span class="badge">${n}</span>` : ''}</span>
       <span>Menu</span></button>` : '');
-  const ttl = { today: 'Today', map: 'Map', cams: 'Trail cameras', access: 'Access', fish: 'Fishing', seasons: 'Hunt', remind: 'Reminders', contacts: 'Contacts', towns: 'Home towns', privacy: 'Privacy', money: 'How Ranger Hawk makes money', forecast: 'Hunt forecast' }[tab];
+  const ttl = { today: 'Today', map: 'Map', cams: 'Trail cameras', access: 'Access', fish: 'Fishing', seasons: 'Hunt', remind: 'Reminders', contacts: 'Contacts', towns: 'Home towns', privacy: 'Privacy', money: 'How Ranger Hawk makes money', forecast: 'Hunt forecast', picks: 'Picks', stories: 'Stories' }[tab];
   if (tab === 'today') $('title').innerHTML = '<img src="icons/rangerhawk-wordmark.svg" alt="Ranger Hawk">'; else $('title').textContent = ttl;
 }
 function render() {
@@ -1049,7 +1050,7 @@ function render() {
   renderChrome();
   if (MAP && tab !== 'map') { try { MAP.remove(); } catch (e) { /* already gone */ } MAP = null; }
   if (tab === 'map' && MAP) { renderChrome(); return; }
-  const v = { today: vToday, map: vMap, cams: (typeof vCams === 'function' ? vCams : () => '<p class="empty">Camera log did not load.</p>'), access: vAccess, fish: (typeof vFish === 'function' ? vFish : () => '<p class="empty">Fishing did not load.</p>'), seasons: vSeasons, remind: vReminders, contacts: vContacts, privacy: (typeof vPrivacy === 'function' ? vPrivacy : () => '<p class="empty">This page did not load.</p>'), money: (typeof vMoney === 'function' ? vMoney : () => '<p class="empty">This page did not load.</p>'), towns: (typeof vTowns === 'function' ? vTowns : () => '<p class="empty">This page did not load.</p>'), forecast: (typeof vForecast === 'function' ? vForecast : () => '<p class="empty">The forecast screen did not load.</p>') }[tab];
+  const v = { today: vToday, map: vMap, cams: (typeof vCams === 'function' ? vCams : () => '<p class="empty">Camera log did not load.</p>'), access: vAccess, fish: (typeof vFish === 'function' ? vFish : () => '<p class="empty">Fishing did not load.</p>'), seasons: vSeasons, remind: vReminders, contacts: vContacts, privacy: (typeof vPrivacy === 'function' ? vPrivacy : () => '<p class="empty">This page did not load.</p>'), money: (typeof vMoney === 'function' ? vMoney : () => '<p class="empty">This page did not load.</p>'), towns: (typeof vTowns === 'function' ? vTowns : () => '<p class="empty">This page did not load.</p>'), forecast: (typeof vForecast === 'function' ? vForecast : () => '<p class="empty">The forecast screen did not load.</p>'), picks: (typeof vPicks === 'function' ? vPicks : () => '<p class="empty">This page did not load.</p>'), stories: (typeof vStories === 'function' ? vStories : () => '<p class="empty">This page did not load.</p>') }[tab];
   $('view').innerHTML = v();
   document.body.classList.toggle('on-map', tab === 'map');
   if (tab === 'map') initMap();

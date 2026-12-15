@@ -1,0 +1,4 @@
+{
+  "_note": "Hand-edited, like seasons.json. Stories arrive by email and are published here by Pete, by first name only. An item is { id, first_name, title, date (YYYY-MM-DD), region (optional: a unit, a water or a region, never a spot), body (an array of plain-text paragraphs), featured (true or false) }. No last names, email addresses, exact spots, photos or trail camera details. At most one item should be featured: Today shows the newest featured one. The Stories screen shows items newest first.",
+  "items": []
+}

@@ -271,7 +271,9 @@ async function run() {
       ok('Privacy has the section "' + h + '"', a.indexOf('<div class="sec-title">' + h + '</div>') >= 0);
     }
     ok('Privacy has the opening note', a.indexOf('Ranger Hawk has no accounts, no ads and no cookies. Almost everything you do in it stays on your phone. This page lists what is kept there, and the few things that leave.') >= 0);
-    ok('Privacy lists the six kept items and the six that leave', (a.match(/<li>/g) || []).length === 6 + 6);
+    ok('Privacy lists the seven kept items and the seven that leave (v56 added picks and stories)', (a.match(/<li>/g) || []).length === 7 + 7);
+    ok('Privacy says picks stay on the phone and a sent story is published by first name only', a.indexOf('<li>Your picks are kept on your phone with everything else. Ranger Hawk never sees them.</li>') >= 0 && a.indexOf('If you send a story, it comes to Ranger Hawk by email. We publish it with your first name only, and we never publish the email address or an exact spot.') >= 0);
+    ok('...and still says there are no accounts', a.indexOf('Ranger Hawk has no accounts, no ads and no cookies.') >= 0);
     ok('Privacy says how a location can leave', a.indexOf('It leaves the phone only if you tap Text my spot') > 0);
     ok('Privacy says a paid-link tap goes by way of the affiliate network and may set a cookie at the store', /you leave for that company's site, usually by way of the affiliate network that pays Ranger Hawk\. The company, and the network when there is one, learn you came from Ranger Hawk, and their sites may set a cookie so a purchase is credited to Ranger Hawk\. Once you leave, their own privacy rules apply\./.test(a));
     ok('Privacy links the GitHub issues page', a.indexOf('href="https://github.com/Axis174/ranger-hawk/issues" target="_blank" rel="noopener">the project\'s GitHub page</a>') > 0);
@@ -337,7 +339,7 @@ async function run() {
     ok('forecast.js calls the slot once, so it is never inside a factor row or a card', (fx.match(/paidLink\(/g) || []).length === 1, String((fx.match(/paidLink\(/g) || []).length));
     ok('go.js has the two rows', /tab: 'privacy'/.test(go) && /tab: 'money'/.test(go));
     ok('index.html loads site.js after go.js', idx.indexOf('<script src="go.js"></script>\n<script src="site.js"></script>') > 0);
-    ok('sw.js is v55 and lists site.js and paid_links.json', /VERSION = 'ranger-hawk-v55'/.test(sw) && sw.indexOf("'./site.js'") > 0 && sw.indexOf("'./data/ut/paid_links.json'") > 0);
+    ok('sw.js is v56 and lists site.js and paid_links.json', /VERSION = 'ranger-hawk-v56'/.test(sw) && sw.indexOf("'./site.js'") > 0 && sw.indexOf("'./data/ut/paid_links.json'") > 0);
     const scripts = (idx.match(/<script\b[^>]*>/g) || []).filter(t => !/type="application\/ld\+json"/.test(t));   // the structured data in <head> is not an app script
     ok('index.html loads state.js first before app.js and sw.js lists it', scripts[0] === '<script src="state.js">' && scripts.indexOf('<script src="app.js">') > 0 && sw.indexOf("'./state.js'") > 0);
   }

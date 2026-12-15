@@ -308,3 +308,14 @@ div.fact{cursor:default}
   .cond .cb-lake+.cb-snow{border-left:1px solid var(--hair)}
   .t-lists{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 14px;align-items:start}
 }
+
+/* picks and stories (v56) */
+.pkbands{display:flex;flex-direction:column;gap:8px;margin:12px 0 4px}
+.pkbands .btn{flex:0 0 auto}
+.pkbands .btn[disabled]{cursor:default;opacity:.7}
+.pkbands .btn[disabled][aria-pressed="true"]{opacity:1}
+.pk-q,.st-t{margin:0 0 4px;font-size:14.5px;line-height:1.4;color:var(--ink)}
+.pk-s{margin:8px 0 0}
+.pk-tally{margin:0;font-size:14px;color:var(--ink)}
+.st-p{margin:10px 0 0;font-size:13.5px;line-height:1.6;color:var(--body)}
+.card.feat .btn{flex:0 0 auto}

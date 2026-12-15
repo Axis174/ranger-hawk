@@ -98,6 +98,7 @@ function vPrivacy() {
       <li>Your draw points</li>
       <li>Your trip plan: your name, where you are going and when you are due back, who is with you, your vehicle, your notes, your contact's name and number, and your truck pin</li>
       <li>Your trail camera sites and the photos you add</li>
+      <li>Your picks are kept on your phone with everything else. Ranger Hawk never sees them.</li>
       <li>The forecast address for each place you have opened, so forecasts load faster</li>
       <li>The app itself and the offline map, so they open without a signal</li>
     </ul>
@@ -115,6 +116,7 @@ function vPrivacy() {
       <li><b>Forecasts.</b> When you open a place while online, the app asks the National Weather Service for the forecast there and sends that place's coordinates. The Hunt forecast screen does the same for the spot you choose: a town, the centre of a hunt unit, an access point, or, with Where I am, your own position rounded to about a kilometre. That is the one time your location leaves the phone to an online service, and it goes to the weather service and nowhere else.</li>
       <li><b>Road cameras.</b> Road camera pictures, when the app shows them, load from the camera addresses the Utah Department of Transportation publishes.</li>
       <li><b>Links you tap.</b> Directions open in Apple Maps with the place's coordinates. Agency pages and other sites open in your browser. Once you leave, that site's own privacy rules apply.</li>
+      <li><b>A story you send.</b> If you send a story, it comes to Ranger Hawk by email. We publish it with your first name only, and we never publish the email address or an exact spot.</li>
       <li><b>Your trip plan and your spot.</b> They leave the phone only if you tap to text them, and then they go through your own messages app to the contact you chose.</li>
     </ul>
   </div></div>
@@ -127,7 +129,7 @@ function vPrivacy() {
     <p class="note">A link that pays Ranger Hawk is marked Paid link beside it. If you tap one, you leave for that company's site, usually by way of the affiliate network that pays Ranger Hawk. The company, and the network when there is one, learn you came from Ranger Hawk, and their sites may set a cookie so a purchase is credited to Ranger Hawk. Once you leave, their own privacy rules apply. See How Ranger Hawk makes money in the Menu.</p>
   </div></div>
 
-  <p class="fine">Last changed 3 November 2026. Questions or corrections: open an issue on <a href="https://github.com/Axis174/ranger-hawk/issues" target="_blank" rel="noopener">the project's GitHub page</a>.</p>`;
+  <p class="fine">Last changed 15 December 2026. Questions or corrections: open an issue on <a href="https://github.com/Axis174/ranger-hawk/issues" target="_blank" rel="noopener">the project's GitHub page</a>.</p>`;
 }
 
 /* The Home towns page. Twelve public towns come with the app; the hunter picks up to three, in the
