@@ -184,7 +184,7 @@
         }
       ],
       "source": "USGS Water Services",
-      "source_url": "https://waterdata.usgs.gov/monitoring-location/10010000/",
+      "source_url": "https://waterdata.usgs.gov/monitoring-location/USGS-10010000/",
       "basis": "15 Dec to 1 Mar change in the daily mean, winters 2016-17 to 2025-26 (10 years): 33rd percentile +0.6 ft, 67th +1.1 ft, added to 4190.5 ft (daily mean of 14 Dec 2026, the latest the agency had published), rounded to 0.1 ft"
     }
   ]

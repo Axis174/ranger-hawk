@@ -130,10 +130,10 @@ function labelAgrees(q) {
   if (process.env.PK_TEST_ZONE) {
     const Z = await app(Object.assign({}, FULL, { now: Date.parse('2026-12-21T06:59:59Z') }));
     let h = await Z.go('picks');
-    ok('before Utah midnight the question is open, on a phone set to another zone', /Open until Dec 21, 2026/.test(h) && !/data-pick="s-open\|low"[^>]*disabled/.test(h), h.slice(0, 300));
+    ok('before Utah midnight the question is open, on a phone set to another zone', /Open through Dec 20, 2026, Utah time./.test(h) && !/data-pick="s-open\|low"[^>]*disabled/.test(h), h.slice(0, 300));
     Z.setTime(Date.parse('2026-12-21T07:00:00Z'));
     h = await Z.go('picks');
-    ok('at 00:00 Utah time it is closed', !/Open until Dec 21, 2026/.test(h) && /data-pick="s-open\|low"[^>]*disabled/.test(h));
+    ok('at 00:00 Utah time it is closed', !/Open through Dec 20, 2026, Utah time./.test(h) && /data-pick="s-open\|low"[^>]*disabled/.test(h));
     finished = true;
     console.log(`test_picks under ${process.env.PK_TEST_ZONE}: ${pass} pass, ${fail} fail`);
     process.exit(fail ? 1 : 0);
@@ -171,14 +171,14 @@ function labelAgrees(q) {
   ok('snow question text', t.includes('Snow depth at Trial Lake SNOTEL on Dec 15, 2026'), t.slice(0, 400));
   ok('lake question text', t.includes('Great Salt Lake south arm level on Mar 1, 2027'));
   ok('reference line for snow comes from snow.json', t.includes('Last read 24 in on Dec 14, 2026'));
-  ok('reference line for the lake comes from lake_level.json', t.includes('Last read 4190.5 ft on Dec 15, 2026'), t);
+  ok('reference line for the lake comes from lake_level.json', t.includes('Last read 4,190.5 ft on Dec 15, 2026'), t);
   ok('three band buttons per question, with the band labels', ['Under 30 in', '30 to 39 in', '40 in or more', 'Below 4,191.1 ft', '4,191.1 to 4,191.5 ft', '4,191.6 ft or higher'].every(l => t.includes(l)) && (h.match(/data-pick="/g) || []).length === 18);
-  ok('open: status line', t.includes('Open until Dec 21, 2026'));
+  ok('open: status line', t.includes('Open through Dec 20, 2026, Utah time.'));
   ok('closed: status line', t.includes('Closed. Settles after noon Utah time on Dec 22, 2026.'));
   ok('settled: the agency line, with the right pick', t.includes('USDA NRCS SNOTEL: 35 in on Dec 15, 2026. Your pick: ') === false && t.includes('USDA NRCS SNOTEL: 35 in on Dec 15, 2026.'));
   ok('settled with no pick: "You did not pick."', (t.match(/You did not pick\./g) || []).length === 3);
   ok('settled: a link to the agency data', /<a href="https:\/\/wcc\.sc\.egov\.usda\.gov\/nwcc\/site\?sitenum=828" target="_blank" rel="noopener">USDA NRCS SNOTEL data<\/a>/.test(h));
-  ok('the how-settled line is exact', t.includes('How picks are settled: by the value the agency reports at noon Utah time two days after the date. Later corrections by the agency do not change the result.'));
+  ok('the how-settled line is exact', t.includes('How picks are settled: by the value the agency reports when Ranger Hawk first checks after noon Utah time two days after the date. Later corrections by the agency do not change the result.'));
   ok('no tally when nothing settled was picked', !/settled picks right/.test(t));
   ok('nothing is a button for a settled or closed question', !/data-pick="s-(settled|closed)[^"]*"(?![^>]*disabled)/.test(h));
 
@@ -226,7 +226,7 @@ function labelAgrees(q) {
   /* 3. Utah midnight, under this phone's clock; the child runs below do the other clocks. */
   A = await app(Object.assign({}, FULL, { now: Date.parse('2026-12-21T06:59:59Z') }));
   h = await A.go('picks');
-  ok('23:59:59 MST the day before: open', /Open until Dec 21, 2026/.test(h) && !/data-pick="s-open\|low"[^>]*disabled/.test(h));
+  ok('23:59:59 MST the day before: open', /Open through Dec 20, 2026, Utah time./.test(h) && !/data-pick="s-open\|low"[^>]*disabled/.test(h));
   A.setTime(Date.parse('2026-12-21T07:00:00Z')); h = await A.go('picks');
   ok('00:00 MST: closed, and it says when it settles', /Closed\. Settles after noon Utah time on Dec 23, 2026\./.test(strip(h)) && /data-pick="s-open\|low"[^>]*disabled/.test(h));
   ok('00:00 MST: a tap no longer changes the pick', (await A.click({ pick: 's-open|mid' }), !A.store.has('ha.picks') || !('s-open' in JSON.parse(A.store.get('ha.picks')))));
@@ -250,7 +250,7 @@ function labelAgrees(q) {
   ok('the lake question is the south arm site the app reads', real.questions.filter(q => q.kind === 'lake').every(q => q.site === '10010000' && JSON.parse(fs.readFileSync(path.join(DOCS, 'data', 'ut', 'lake_level.json'), 'utf8')).sites.some(s => s.site === q.site)));
   ok('question ids are unique', new Set(real.questions.map(q => q.id)).size === real.questions.length);
   A = await app(Object.assign({}, FULL, { questions: real, results: {} }));
-  ok('the real questions render, all open before their dates', (await A.go('picks'), (A.view().match(/Open until/g) || []).length === 6));
+  ok('the real questions render, all open before their dates', (await A.go('picks'), (A.view().match(/Open through/g) || []).length === 6));
 
   /* 5. Stories. */
   A = await app(FULL);
@@ -316,7 +316,7 @@ function labelAgrees(q) {
   /* 7. Privacy, counting, and nothing sent. */
   A = await app(FULL);
   const priv = A.run('vPrivacy()');
-  ok('Privacy has both new sentences', priv.includes('Your picks are kept on your phone with everything else. Ranger Hawk never sees them.') && priv.includes('If you send a story, it comes to Ranger Hawk by email. We publish it with your first name only, and we never publish the email address or an exact spot.'));
+  ok('Privacy has both new sentences', priv.includes('Your picks are kept on your phone with everything else. Ranger Hawk never sees them.') && priv.includes('If you send a story, it comes to Ranger Hawk by email. If we publish it, we use your first name only, and we never publish the email address or an exact spot.'));
   ok('...in the right sections', priv.indexOf('Your picks are kept on your phone') > priv.indexOf('Kept on your phone') && priv.indexOf('Your picks are kept on your phone') < priv.indexOf('Your location') && priv.indexOf('If you send a story') > priv.indexOf('What leaves your phone') && priv.indexOf('If you send a story') < priv.indexOf('Counting visitors'));
   ok('...and the no-accounts sentence is unchanged', priv.includes('Ranger Hawk has no accounts, no ads and no cookies. Almost everything you do in it stays on your phone.'));
   const staticPrivacy = fs.readFileSync(path.join(DOCS, 'privacy', 'index.html'), 'utf8');

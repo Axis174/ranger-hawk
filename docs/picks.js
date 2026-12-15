@@ -100,7 +100,7 @@ function pkLast(q) {
     return s && s.depth_in != null && s.date ? `Last read ${s.depth_in} in on ${esc(pkDate(s.date))}` : '';
   }
   const s = DB.lake && (DB.lake.sites || []).find(x => x.site === q.site);
-  return s && s.elev_ft != null && s.at ? `Last read ${s.elev_ft.toFixed(1)} ft on ${esc(fmt(new Date(s.at)))}` : '';
+  return s && s.elev_ft != null && s.at ? `Last read ${s.elev_ft.toLocaleString('en-US', { minimumFractionDigits: 1, maximumFractionDigits: 1 })} ft on ${esc(fmt(new Date(s.at)))}` : '';
 }
 const pkQuestion = q => q.kind === 'snow'
   ? `Snow depth at ${esc(q.place)} SNOTEL on ${esc(pkDate(q.date))}`
@@ -114,7 +114,7 @@ function pkCard(q, picks) {
   let h = `<div class="card pk"><div class="card-b"><p class="pk-q"><b>${pkQuestion(q)}</b></p>${last ? `<p class="note">${last}</p>` : ''}
     <div class="pkbands" role="group" aria-label="Your pick">${q.bands.map(b =>
       `<button class="btn ghost" data-pick="${esc(q.id)}|${esc(b.id)}" aria-pressed="${mine === b.id}"${status === 'open' ? '' : ' disabled'}>${esc(b.label)}</button>`).join('')}</div>`;
-  if (status === 'open') h += `<p class="note pk-s">Open until ${esc(pkDate(q.date))}</p>`;
+  if (status === 'open') h += `<p class="note pk-s">Open through ${esc(pkDate(pkPlus(q.date, -1)))}, Utah time.</p>`;
   else if (status === 'closed') h += `<p class="note pk-s">Closed. Settles after noon Utah time on ${esc(pkDate(pkPlus(q.date, 2)))}.</p>`;
   else {
     const right = pkBand(q, res.value) === mine && !!chosen;
@@ -146,7 +146,7 @@ function vPicks() {
   if (!list.length) return h + '<p class="empty">No questions right now.</p>';
   const picks = pkRead();
   h += list.map(q => pkCard(q, picks)).join('');
-  h += `<p class="fine">How picks are settled: by the value the agency reports at noon Utah time two days after the date. Later corrections by the agency do not change the result.</p>`;
+  h += `<p class="fine">How picks are settled: by the value the agency reports when Ranger Hawk first checks after noon Utah time two days after the date. Later corrections by the agency do not change the result.</p>`;
   const t = pkTally(picks);
   if (t.m >= 1) h += `<div class="card"><div class="card-b"><p class="pk-tally"><b>${t.n} of ${t.m} settled picks right.</b></p></div></div>`;
   return h;
