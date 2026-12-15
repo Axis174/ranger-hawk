@@ -282,6 +282,40 @@ towns are not finder words: Provo, Price, Logan and Ogden are also river names, 
 (`ha.home`) is carried over once to Salt Lake City, Heber City and Torrey, with its old
 choice still measuring; words are not carried, so they are typed again once.
 
+**Picks** (Menu, v56) — a free guessing game: no entry fee and no prize, and never to be
+given either one (see "Money" in CLAUDE.md). Each question asks which of three bands an
+agency's reading will fall in on a date: snow depth at a SNOTEL gauge, or the Great Salt
+Lake south arm level. `docs/data/ut/picks_questions.json` is **edited by hand**, like
+`seasons.json`. Its `_note` says how the bands were set: the 33rd and 67th percentiles of
+the gauge's own history for that calendar date (snow: every year AWDB holds, whole inches;
+lake: the ten winters' 15 Dec to 1 Mar change added to the latest daily mean, to 0.1 ft).
+`lo` is inclusive and `hi` exclusive, so a value on a cut point is in the upper band. A pick
+locks at 00:00 America/Denver on the question's date whatever the phone's own zone says
+(`pkInstant` in `docs/picks.js`). `scraper/build_picks.py` settles a question once 12:00
+America/Denver two calendar days after its date has passed: it reads the agency's daily
+value (AWDB `SNWD`, or USGS daily values for parameter 62614, statCd 00003) once, writes it to
+`docs/data/ut/picks_results.json` with its qualifier and the time it was read, and **never
+overwrites a result**, so a later agency correction changes nothing. A day with no value
+leaves the question open and does not turn the run red (refresh.yml, "Settle picks"). Picks
+are saved on the phone only, in `ha.picks`; nothing is sent, shared, named or counted, and
+there is no GoatCounter event. The Privacy screen says so. To add questions, add entries to
+the file with new ids and set their bands from the same history; the tests check that
+every label says what its `lo` and `hi` say. Tests: `python3 -m unittest scraper.test_picks`
+(the settle rules, no network) and `node scraper/test_picks.js` (the screen, the lock under
+five phone clocks, the tally, the Menu rows).
+
+**Stories** (Menu, v56) — stories hunters and anglers send by email to the address in
+`STORY_EMAIL` at the top of `docs/stories.js` (the one place it is written), published by
+hand, by first name only. `docs/data/ut/stories.json` is **edited by hand** and ships with no
+items: `{id, first_name, title, date, region (optional: a unit, water or region, never a
+spot), body (plain-text paragraphs), featured}`. The Stories screen shows newest first, then
+"Send yours" with a mailto link and what to leave out. Nothing is posted from the phone. One
+story marked `featured: true` (the newest, if more than one) also shows on Today as a small
+"Featured story" card after the conditions panel, labelled "Chosen by Ranger Hawk."; with none
+featured Today is byte for byte what v55 drew. Before publishing a story: take out last names,
+exact spots and trail camera details, and never publish the sender's email address. Tests are
+in `node scraper/test_picks.js`.
+
 ---
 
 ## The data
