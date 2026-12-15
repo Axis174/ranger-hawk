@@ -1177,6 +1177,44 @@ function cardFish() {
     <span class="s">${soon.length ? soon.length + ' end' + (soon.length === 1 ? 's' : '') + ' within a week (' + esc(soon.map(x => x.a.name.replace(/ (Reservoir|Park Pond)$/, '')).join(', ')) + ')' : 'None ending this week'}${kok ? ' &middot; kokanee may not be kept' : ''}</span></span>
     <span class="v">&rsaquo;</span></button></div>`;
 }
+/* The top of Today when something about the fishing rules could change a trip (v55,
+   from Chris's redesign). One thing leads, in this order: rules for a year that is not
+   this one, a notice not built in, a notice reworded, then the guidebook replaced, a
+   change withdrawn or the list edited, then a list not read lately. The main button is
+   UDWR's own page: the signed notice where there is one. Everything else stays on the
+   Fish tab, which prints all of it. '' when nothing leads, and then cardFish() is drawn
+   lower down instead. */
+const F_GUIDEBOOKS = 'https://wildlife.utah.gov/guidebooks';
+function leadFish() {
+  if (!FR) { fishLoad(); return ''; }
+  const now = fNow(), ed = fEdition(now), n = fNotices();
+  const out = (url, label) => `<a class="btn" href="${esc(url)}" target="_blank" rel="noopener">${label}</a>`;
+  const read = FNT && FNT.last_ok && !isNaN(new Date(FNT.last_ok)) ? `<p class="src">UDWR's list of fishing changes last read ${esc(fWhen(new Date(FNT.last_ok)))}</p>` : '';
+  const lead = (title, text, main) => `<div class="lab">Fishing &middot; UDWR</div><h2>${title}</h2><p class="sub">${text}</p>
+    <div class="acts">${main}<button class="btn ghost" data-tab="fish">Open Fish</button></div>${read}`;
+  if (!ed.current) return lead(`The ${esc(ed.year)} fishing rules are out of date`,
+    ed.late ? `These are the ${esc(ed.year)} rules and ${esc(ed.year)} is over. The ${esc(ed.year + 1)} guidebook governs now.` : `These are the ${esc(ed.year)} rules. This phone's date is before ${esc(ed.year)}.`,
+    out(F_GUIDEBOOKS, 'UDWR guidebooks'));
+  if (n.unread.length === 1) return lead(esc(n.unread[0].title),
+    'UDWR has posted a change that is not yet built into the rules in this app. If it is for the water you are on, the notice governs, not what the app shows.',
+    out(n.unread[0].url, 'Read the signed notice'));
+  if (n.unread.length) return lead(`UDWR has posted ${n.unread.length} changes`,
+    'They are not yet built into the rules in this app. If one is for the water you are on, the notice governs, not what the app shows.' +
+    `<span class="lead-list">${n.unread.map(x => `<a href="${esc(x.url)}" target="_blank" rel="noopener">${esc(x.title)}</a>`).join('')}</span>`,
+    out(F_GUIDEBOOKS, 'UDWR\'s list of changes'));
+  if (n.changed.length) return lead(esc(n.changed[0].title),
+    'UDWR has reworded this notice, or replaced the signed notice, since it was read in. If it is for the water you are on, the notice governs, not what the app shows.',
+    out(n.changed[0].url, 'Read the signed notice'));
+  if (n.book || n.gone.length || n.list) return lead('UDWR has posted something new',
+    n.book ? 'UDWR has replaced the guidebook file since the rules in this app were built. It may be a correction or next year\'s edition.'
+      : n.gone.length ? `UDWR no longer lists the emergency change for ${esc(n.gone[0].name)}. It may have been withdrawn.`
+      : 'UDWR\'s list of fishing changes is not the list the rules in this app were built from. Something on it may not be shown in the app.',
+    out(F_GUIDEBOOKS, 'UDWR\'s list of changes'));
+  if (n.failed || n.old) return lead('UDWR\'s list of changes has not been read lately',
+    'A change posted since then will not be shown. Check wildlife.utah.gov/guidebooks when you have a signal.',
+    out(F_GUIDEBOOKS, 'UDWR\'s list of changes'));
+  return '';
+}
 function vFishNear(now) {
   let list = (FP.places || []).slice();
   if (fish.county) list = list.filter(p => p.c === fish.county);

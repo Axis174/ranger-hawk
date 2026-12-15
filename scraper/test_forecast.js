@@ -164,7 +164,7 @@ async function app(opts = {}) {
   const sw = fs.readFileSync(path.join(DOCS, 'sw.js'), 'utf8'), src = fs.readFileSync(path.join(DOCS, 'forecast.js'), 'utf8');
   const EMOJI = /[\u{1F000}-\u{1FFFF}\u{2600}-\u{27BF}\u{FE0F}\u{2B00}-\u{2BFF}]/u;
   ok('forecast.js carries no emoji', !EMOJI.test(src));
-  ok('sw.js is v54 and lists forecast.js exactly once', /VERSION = 'ranger-hawk-v54'/.test(sw) && (sw.match(/'\.\/forecast\.js'/g) || []).length === 1);
+  ok('sw.js is v55 and lists forecast.js exactly once', /VERSION = 'ranger-hawk-v55'/.test(sw) && (sw.match(/'\.\/forecast\.js'/g) || []).length === 1);
 
   /* 1. Offline, nothing stored: no fetch, a plain explanation. */
   let S = await app({ online: false });
@@ -336,6 +336,62 @@ async function app(opts = {}) {
   S.T.setTab('today');
   ok('the Today screen offers the forecast', /data-fx="open">Hunt forecast/.test(vm.runInContext('vToday()', S.box)));
   ok('the Menu lists it', vm.runInContext("GO_DEST.some(d => d.id === 'forecast' && d.tab === 'forecast' && d.keys.includes('weather'))", S.box));
+
+  /* 8b. Today in Chris's order (v55). The fishing files load on the first draw; the notice
+     list is then swapped for fixtures built from the shipped one, so these hold whatever
+     UDWR has posted on the day the suite runs. */
+  vm.runInContext('vToday()', S.box); await S.flush();
+  vm.runInContext('__orig = FNT;', S.box);
+  const today8 = () => vm.runInContext('vToday()', S.box);
+  vm.runInContext(`__clean = Object.assign(JSON.parse(JSON.stringify(FNT)), { notices: FNT.notices.filter(n => (FR.amendments || []).some(a => a.notice === n.slug)),
+    sha: FR._notices_sha, other: (FR._notices_other || []).map(t => ['p', t]), ok: true, last_ok: new Date().toISOString() });
+    if (__clean.guidebook) __clean.guidebook.sha = FR._edition.sha;
+    __test = { slug: 'emergency-change-2026-10-01-test-pond', url: 'https://wildlife.utah.gov/pdf/guidebooks/emergency-changes/emergency-change-2026-10-01-test-pond.pdf', title: 'Test Pond (Iron County)', name: 'Test Pond', county: 'Iron', text: [['p', 'Test words.']] };
+    __test2 = Object.assign({}, __test, { slug: 'emergency-change-2026-10-02-other-pond', url: 'https://wildlife.utah.gov/pdf/guidebooks/emergency-changes/emergency-change-2026-10-02-other-pond.pdf', title: 'Other Pond (Utah County)', name: 'Other Pond', county: 'Utah' });
+    __with = list => Object.assign(JSON.parse(JSON.stringify(__clean)), { notices: __clean.notices.concat(list) });`, S.box);
+  const setFNT = expr => vm.runInContext('FNT = ' + expr + ';', S.box);
+  setFNT('__clean');
+  ok('the clean fixture flags nothing', vm.runInContext('(n => !n.unread.length && !n.changed.length && !n.gone.length && !n.list && !n.book && !n.failed && !n.old)(fNotices())', S.box), JSON.stringify(vm.runInContext('fNotices()', S.box)));
+  let td = today8();
+  const at = (h, s) => h.indexOf(s);
+  ok('with nothing from UDWR to flag, the lead starts with a place and offers the three shortcuts', /<h2>Start with a place\.<\/h2>/.test(td) && /data-gofind="1">Find a hunt/.test(td) && /data-where="1">Where am I/.test(td) && /data-fx="open">Hunt forecast/.test(td) && !/Fishing &middot; UDWR/.test(td));
+  ok('...and the fishing row stays lower down, beside the lists', /emergency change/.test(td) && at(td, 'emergency change') > at(td, 'id="t-open"'));
+  setFNT('__with([__test])');
+  td = today8();
+  const lead = td.slice(0, at(td, '<div class="t-trip">'));
+  ok('one notice not built in leads, under its own title in UDWR\'s words', /<div class="lab">Fishing &middot; UDWR<\/div><h2>Test Pond \(Iron County\)<\/h2>/.test(lead), lead.slice(0, 400));
+  ok('its main button is the signed notice itself, opened outside the app', lead.includes('<a class="btn" href="https://wildlife.utah.gov/pdf/guidebooks/emergency-changes/emergency-change-2026-10-01-test-pond.pdf" target="_blank" rel="noopener">Read the signed notice</a>'));
+  ok('the lead says the notice governs and when UDWR\'s list was read', /If it is for the water you are on, the notice governs, not what the app shows\./.test(lead) && /UDWR's list of fishing changes last read Oct 29, 2026/.test(lead), lead);
+  ok('the shortcuts stay in the lead', /data-where="1"/.test(lead) && /data-gofind="1"/.test(lead) && /data-fx="open">Hunt forecast &middot; 7 days/.test(lead));
+  ok('the order is lead, trip, facts, conditions, open seasons, access, what is coming', [at(td, 'class="hero lead"'), at(td, '<div class="t-trip">'), at(td, 't-facts'), at(td, 'Legal light, lake and snow'), at(td, 'id="t-open"'), at(td, 'Closest access from'), at(td, 'What is coming')].every((v, i, a) => v >= 0 && (i === 0 || v > a[i - 1])));
+  ok('the fishing row is not drawn twice when the notice leads', !/data-tab="fish" style="--g:/.test(td));
+  setFNT('__with([__test, __test2])');
+  td = today8();
+  ok('two notices: both titles, each linked to its signed notice, and UDWR\'s list as the main button', /<h2>UDWR has posted 2 changes<\/h2>/.test(td) && td.includes('href="' + 'https://wildlife.utah.gov/pdf/guidebooks/emergency-changes/emergency-change-2026-10-02-other-pond.pdf" target="_blank" rel="noopener">Other Pond (Utah County)</a>') && td.includes('<a class="btn" href="https://wildlife.utah.gov/guidebooks" target="_blank" rel="noopener">UDWR\'s list of changes</a>'));
+  setFNT('Object.assign(JSON.parse(JSON.stringify(__clean)), { last_ok: new Date(Date.now() - 7 * 86400000).toISOString() })');
+  ok('a list not read for a week leads, in the Fishing card\'s own words', /<h2>UDWR's list of changes has not been read lately<\/h2>/.test(today8()));
+  setFNT('__clean');
+  vm.runInContext('__year = FR._edition.year; FR._edition.year = __year - 1;', S.box);
+  ok('rules for last year lead, and say which guidebook governs', /<h2>The 2025 fishing rules are out of date<\/h2>/.test(today8()) && /The 2026 guidebook governs now\./.test(today8()));
+  vm.runInContext('FR._edition.year = __year;', S.box);
+  setFNT('__with([__test])');
+  td = today8();
+  const facts = td.slice(at(td, 't-facts'), at(td, 'Legal light, lake and snow'));
+  const tf = JSON.parse(vm.runInContext(`JSON.stringify((() => { const up = upcoming(), on = openNow(), p = DB.birds.slice().sort((a, b) => drive(a).mins - drive(b).mins)[0];
+    return { next: up[0] && up[0].d.id, ending: on.filter(x => x.st.n <= 2).map(x => x.s.id), open: on.length, pt: p.id, restr: esc(p.restrictions), conf: p.confidence, town: anchorLabel() }; })())`, S.box));
+  ok('the next-deadline fact opens that deadline\'s own sheet', facts.includes(`data-dl="${tf.next}"`));
+  ok('the closest-access fact opens the closest place, with its Restrictions text whole', facts.includes(`data-pt="${tf.pt}"`) && facts.includes('Restrictions: ' + tf.restr) && (tf.conf === 'High' ? !/Confidence:/.test(facts) : facts.includes('Confidence: ' + tf.conf)) && facts.includes('from ' + tf.town));
+  ok('the seasons fact counts the seasons ending within two days and points at them', tf.ending.length === 1 ? facts.includes(`data-season="${tf.ending[0]}"`) : tf.ending.length ? /Ending within two days[\s\S]*>\s*<span class="v">/.test(facts) && facts.includes(`<span class="v">${tf.ending.length}</span>`) && facts.includes('href="#t-open"') : facts.includes(`<span class="v">${tf.open}</span>`), JSON.stringify(tf.ending));
+  ok('every record a Today button names exists', (() => { const ids = (k, list) => [...td.matchAll(new RegExp('data-' + k + '="([^"]+)"', 'g'))].every(m => list.includes(m[1]));
+    return ids('season', vm.runInContext('DB.seasons.seasons.map(s => s.id)', S.box)) && ids('dl', vm.runInContext('DB.seasons.deadlines.map(d => d.id)', S.box)) && ids('pt', vm.runInContext('DB.birds.map(p => p.id)', S.box)); })());
+  ok('legal light on Today is the app\'s own computation for today, with the guidebook sentence', (() => { const L = vm.runInContext('legalLight(today())', S.box), c = vm.runInContext('clock', S.box);
+    return [L.start, L.sunset, L.late].every(t => td.includes(`<div class="v">${c(t)}</div>`)) && /Legal light today &middot; estimate/.test(td) && /guidebook table shifts a few minutes by\s+county and is the legal one/.test(td); })());
+  ok('each snow gauge has its own row with its place and reading date', vm.runInContext('DB.snow.stations', S.box).every(g => td.includes(`<span class="t">${g.name}</span>`) && td.includes(`read ${g.date}`)) && /Snow depth at USDA SNOTEL gauges\./.test(td));
+  ok('a trip on time sits beside the lead', !/t-open od/.test(td) && /<div class="t-open">/.test(td));
+  vm.runInContext('TRIP = { out: new Date(Date.now() - 9 * 3600000).toISOString(), back: new Date(Date.now() - 3600000).toISOString() };', S.box);
+  ok('a trip past its back-by time marks the opening so the trip goes first on a phone', /<div class="t-open od">/.test(today8()) && /Trip plan &middot; OVERDUE/.test(today8()));
+  vm.runInContext('TRIP = null;', S.box);
+  vm.runInContext('FNT = __orig;', S.box);
 
   /* 9. Snow on the ground, from a fixture gauge 8 miles north of the spot (41.856 against 41.74). */
   const gauge = (over = {}) => ({ station: '999:UT:SNTL', name: 'Test Gauge', where: 'above the spot', elev_ft: 9100, lat: 41.856, lon: -111.83, depth_in: 12, depth_in_7d_ago: 0, date: '2026-10-28', water_in: 2, water_in_7d_ago: 0, ...over });

@@ -113,10 +113,15 @@ function legalLight(day, lat = SLC.lat, lon = SLC.lon) {
     late: dn(t.sunset.getTime() + H)
   };
 }
-function cardLight() {
+/* Legal light, the lake and the snow share one panel on Today (v55, from Chris's
+   redesign): one section, one card, each reading with its own heading. Every sentence
+   below is the one each card carried on its own before v55, except that the snow
+   gauges' places, heights and reading dates moved out of the sentence and onto their
+   own rows. Legal light comes only from legalLight() above, never a stored time. */
+function blkLight() {
   const L = legalLight(today());
   if (!L) return '';
-  return `<div class="sec-title">Legal light today &middot; estimate</div><div class="card">
+  return `<div class="cblk cb-light"><div class="cblk-h">Legal light today &middot; estimate</div>
     <div class="stats">
       <div class="stat"><div class="k">Start (all)</div><div class="v">${clock(L.start)}</div></div>
       <div class="stat"><div class="k">Waterfowl ends</div><div class="v">${clock(L.sunset)}</div></div>
@@ -129,14 +134,14 @@ function cardLight() {
 }
 
 /* ------------------------------------------------------------ lake level ---- */
-function cardLake() {
+function blkLake() {
   const k = DB.lake;
   if (!k || !k.sites || !k.sites.length) return '';
   const s = k.sites.find(x => x.site === '10010000') || k.sites[0];
   const ref = k.reference || {};
   const ch = s.change_30d_ft;
   const over = ref.record_low_ft ? (s.elev_ft - ref.record_low_ft) : null;
-  return `<div class="sec-title">Great Salt Lake level</div><div class="card">
+  return `<div class="cblk cb-lake"><div class="cblk-h">Great Salt Lake level</div>
     <div class="stats">
       <div class="stat"><div class="k">South arm</div><div class="v">${s.elev_ft.toFixed(1)} ft</div></div>
       <div class="stat"><div class="k">30-day change</div><div class="v">${ch > 0 ? '+' : ''}${ch.toFixed(2)} ft</div></div>
@@ -147,14 +152,19 @@ function cardLake() {
 }
 
 /* ------------------------------------------------------------------ snow ---- */
-function cardSnow() {
+function blkSnow() {
   const k = DB.snow;
   if (!k || !k.stations || !k.stations.length) return '';
-  return `<div class="sec-title">Snow in the high country</div><div class="card">
-    <div class="stats">${k.stations.map(s => `<div class="stat"><div class="k">${esc(s.name)}</div>
-      <div class="v">${s.depth_in == null ? '--' : s.depth_in + ' in'}</div></div>`).join('')}</div>
-    <p class="fine">Snow depth at USDA SNOTEL gauges, read ${esc(k.stations[0].date || '')}. ${k.stations.map(s => `${esc(s.name)}: ${esc(s.where)}, ${Number(s.elev_ft).toLocaleString()} ft`).join('. ')}.
+  return `<div class="cblk cb-snow"><div class="cblk-h">Snow in the high country</div>
+    ${k.stations.map(s => `<div class="snowrow"><span><span class="t">${esc(s.name)}</span>
+      <span class="s">${esc(s.where)}, ${Number(s.elev_ft).toLocaleString()} ft</span></span>
+      <span class="v">${s.depth_in == null ? '--' : s.depth_in + ' in'}<small>${s.date ? 'read ' + esc(s.date) : ''}</small></span></div>`).join('')}
+    <p class="fine">Snow depth at USDA SNOTEL gauges.
     Trial Lake sits beside the Mirror Lake Highway, the ptarmigan road, which closes for winter once snow sticks.</p></div>`;
+}
+function cardConditions() {
+  const h = blkLight() + blkLake() + blkSnow();
+  return h ? `<div class="sec-title">Legal light, lake and snow</div><div class="card cond">${h}</div>` : '';
 }
 
 /* -------------------------------------------------------------- where am I -- */
@@ -623,44 +633,76 @@ async function initMap() {
 }
 
 /* ---------------------------------------------------------------- views --- */
+/* Today, in the order of Chris's redesign (2026-12-14, build step 1, v55). What can
+   change a trip leads: a fishing-rules problem from leadFish(), with UDWR's own page as
+   the main button. Trip prep sits beside it on a wide screen, and goes first on a phone
+   once the back-by time has passed. Three quick facts follow, each opening its own
+   record through the handler that row already had (data-season, data-dl, data-pt).
+   Then legal light, lake and snow in one panel, then the lists. The data-* values,
+   sheets, share links and calendar ids are the ones from before v55. */
 function vToday() {
   const up = upcoming(), on = openNow();
-  const next = up[0];
-  let h = '';
-  if (next) {
-    const n = next.st.n;
-    h += `<div class="hero">
-      <div class="lab">Next deadline</div>
-      <div class="big">${n === 0 ? 'Today' : n + ' day' + (n === 1 ? '' : 's')}</div>
-      <div class="sub">${esc(next.d.title)} &middot; ${fmt(d0(next.d.date))}</div></div>`;
-  }
-  h += `<div class="acts" style="padding:12px 0 0"><button class="btn ghost" data-where="1">Where am I &middot; hunt unit from GPS</button><button class="btn ghost" data-gofind="1">Find a hunt</button>${typeof vForecast === 'function' ? '<button class="btn ghost" data-fx="open">Hunt forecast &middot; 7 days</button>' : ''}</div>`;
-  h += (typeof cardTrip === 'function' ? cardTrip() : '');
-  h += cardLight();
-  h += `<div class="sec-title">Open right now</div><div class="card">`;
-  h += on.length ? on.map(x => `<button class="row" data-season="${esc(x.s.id)}" style="--g:${GC[x.s.group] || 'var(--accent)'}">
+  const fishLead = typeof leadFish === 'function' ? leadFish() : '';
+  const od = typeof tripOverdue === 'function' && tripOverdue();
+  const day = today().toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' });
+  const fx = typeof vForecast === 'function' ? '<button class="btn ghost" data-fx="open">Hunt forecast &middot; 7 days</button>' : '';
+  let h = `<div class="t-open${od ? ' od' : ''}"><section class="hero lead" aria-label="Today">`;
+  h += fishLead
+    ? fishLead + `<div class="acts"><button class="btn ghost" data-where="1">Where am I &middot; hunt unit from GPS</button><button class="btn ghost" data-gofind="1">Find a hunt</button>${fx}</div>`
+    : `<div class="lab">${esc(day)}</div><h2>Start with a place.</h2><p class="sub">Find a hunt or a water, then check its rules and access before you go.</p>
+      <div class="acts"><button class="btn" data-gofind="1">Find a hunt</button><button class="btn ghost" data-where="1">Where am I &middot; hunt unit from GPS</button>${fx}</div>`;
+  h += `</section><div class="t-trip">${typeof cardTrip === 'function' ? cardTrip() : ''}</div></div>`;
+  h += todayFacts(up, on);
+  h += cardConditions();
+
+  let open = `<div class="sec-title" id="t-open">Open right now</div><div class="card">`;
+  open += on.length ? on.map(x => `<button class="row" data-season="${esc(x.s.id)}" style="--g:${GC[x.s.group] || 'var(--accent)'}">
       <span class="pill"></span>
       <span><span class="t">${esc(x.s.name)}</span><span class="s">${esc(x.s.bag || x.s.area || '')}</span></span>
       <span class="v">${x.st.n}<small>days left</small></span></button>`).join('')
     : '<p class="empty">Nothing open today.</p>';
-  h += `</div>`;
+  open += `</div>`;
 
-  h += `<div class="sec-title">Closest access from ${esc(anchorLabel())}</div><div class="card">`;
+  let side = `<div class="sec-title">Closest access from ${esc(anchorLabel())}</div><div class="card">`;
   const near = DB.birds.slice().sort((a, b) => drive(a).mins - drive(b).mins).slice(0, 5);
-  h += near.map(p => rowPoint(p)).join('') || '<p class="empty">No access data.</p>';
-  h += `</div>`;
-
-  h += (typeof cardFish === 'function' ? cardFish() : '');
-  h += cardLake();
-  h += cardSnow();
-  h += `<div class="sec-title">What is coming</div><div class="card">`;
-  h += up.slice(0, 6).map(x => `<button class="row" data-dl="${esc(x.d.id)}" style="--g:var(--accent)">
+  side += near.map(p => rowPoint(p)).join('') || '<p class="empty">No access data.</p>';
+  side += `</div>`;
+  if (!fishLead) side += (typeof cardFish === 'function' ? cardFish() : '');
+  side += `<div class="sec-title">What is coming</div><div class="card">`;
+  side += up.slice(0, 6).map(x => `<button class="row" data-dl="${esc(x.d.id)}" style="--g:var(--accent)">
       <span class="pill"></span>
       <span><span class="t">${esc(x.d.title)}</span>
       <span class="s">${fmt(d0(x.d.date))}${x.d.projected ? ' &middot; projected' : ''}</span></span>
       <span class="v"><span class="state ${x.st.k}">${x.st.n}d</span></span></button>`).join('');
-  h += `</div>`;
+  side += `</div>`;
+  h += `<div class="t-lists"><div>${open}</div><div>${side}</div></div>`;
   return h;
+}
+
+/* The three quick facts. Each is the record itself, opened by the handler its row in the
+   lists below already uses; the closest drive carries that place's own Restrictions text
+   in full, and its confidence when that is not High. Nothing here is worked out from the
+   agency's wording. */
+function todayFacts(up, on) {
+  /* tag is 'button data-…', 'a href="…"' or '' for a fact that opens nothing. */
+  const fact = (tag, k, v, s, w) => `<${tag || 'div'} class="fact"><span class="k">${k}${tag ? ' <i>&rsaquo;</i>' : ''}</span>
+    <span class="v">${v}</span><span class="s">${s}</span>${w ? `<span class="w">${w}</span>` : ''}</${tag ? tag.split(' ')[0] : 'div'}>`;
+  const ending = on.filter(x => x.st.n <= 2), list = 'a href="#t-open"';
+  let h = '<div class="card t-facts">';
+  if (ending.length === 1) h += fact(`button data-season="${esc(ending[0].s.id)}"`, 'Ending within two days', '1', esc(ending[0].s.name));
+  else if (ending.length) h += fact(list, 'Ending within two days', String(ending.length), `of ${on.length} open right now`);
+  else if (on.length) h += fact(list, 'Open right now', String(on.length), 'None end within two days');
+  else h += fact('', 'Open right now', '0', 'Nothing open today.');
+  const next = up[0];
+  if (next) { const n = next.st.n; h += fact(`button data-dl="${esc(next.d.id)}"`, 'Next deadline', n === 0 ? 'Today' : n + ' day' + (n === 1 ? '' : 's'), `${esc(next.d.title)} &middot; ${fmt(d0(next.d.date))}`); }
+  else h += fact('', 'Next deadline', '--', 'None listed');
+  const p = DB.birds.slice().sort((a, b) => drive(a).mins - drive(b).mins)[0];
+  if (p) {
+    const d = drive(p);
+    const w = [p.confidence && p.confidence !== 'High' ? 'Confidence: ' + esc(p.confidence) : '', p.restrictions ? 'Restrictions: ' + esc(p.restrictions) : ''].filter(Boolean).join('<br>');
+    h += fact(`button data-pt="${esc(p.id)}"`, 'Closest access', `${d.txt}<small>${d.sub}</small>`, `${esc(p.name)} &middot; from ${esc(anchorLabel())}`, w);
+  } else h += fact('', 'Closest access', '--', 'No access data.');
+  return h + '</div>';
 }
 
 function rowPoint(p) {

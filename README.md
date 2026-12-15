@@ -105,9 +105,18 @@ work whether or not you ever open the app.
 
 ## What it does
 
-**Today** — the next deadline as a countdown, legal shooting light for the day,
-what is open right now, the five closest places to the town selected in the
-header, the Great Salt Lake level, and what is coming. **Where am I** reads the
+**Today** (order from Chris's redesign, v55) — what could change a trip leads.
+When UDWR has posted a fishing notice the rules do not yet hold, or the rules are
+for another year, or UDWR's list has changed or has not been read lately, the top
+says so with UDWR's own page (the signed notice, where there is one) as the main
+button; otherwise it offers Find a hunt, Where am I and the forecast. The trip
+plan sits beside it on a wide screen, and first on a phone once the back-by time
+has passed. Three quick facts follow, each opening its own record: seasons ending
+within two days, the next deadline, and the closest access with that place's own
+Restrictions text. Then legal shooting light for the day, the Great Salt Lake
+level and the high-country snow gauges in one panel; then what is open right
+now, the five closest places to the town selected in the header, and what is
+coming. **Where am I** reads the
 phone's GPS and names the big game hunt boundaries you are standing in plus the
 closest access points; it works with no signal once the app has been opened online.
 It asks for the GPS fix first and shows the unit names while the hunt lists load;
