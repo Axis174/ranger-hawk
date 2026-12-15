@@ -398,6 +398,10 @@ async function app(opts = {}) {
   ok('under a one-notice lead the row names the state, not the water', /<span class="t">UDWR has posted a change not yet built into the rules<\/span>/.test(rowOf('__with([__test])')));
   vm.runInContext(`__chg2 = JSON.parse(JSON.stringify(__clean)); __chg2.notices.slice(0, 2).forEach(n => { n.sha = 'reworded00000000'; });`, S.box);
   if (vm.runInContext('__clean.notices.length', S.box) >= 2) ok('two reworded notices: the first is named and one more is counted, worded as reworded or replaced', (h => / 1 more has been reworded or replaced; Open Fish lists them\./.test(h))(leadOf('__chg2')) && /<span class="t">UDWR has reworded or replaced 2 notices<\/span>/.test(rowOf('__chg2')));
+  else ok('the shipped notice list has two built notices to rework', false);
+  vm.runInContext(`__gone2 = Object.assign(JSON.parse(JSON.stringify(__clean)), { notices: __clean.notices.slice(2) });`, S.box);
+  if (vm.runInContext('__clean.notices.length', S.box) >= 2) ok('two withdrawn changes: the first is named and one more is counted', / 1 more has been taken off its list; Open Fish lists them\./.test(leadOf('__gone2')) && /<span class="t">UDWR no longer lists 2 changes<\/span>/.test(rowOf('__gone2')));
+  else ok('the shipped notice list has two built notices to withdraw', false);
   setFNT('__clean');
   setFNT('__with([__test])');
   td = today8();
