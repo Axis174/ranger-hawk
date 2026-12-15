@@ -367,7 +367,7 @@ async function app(opts = {}) {
   ok('the fishing row stays lower down while the notice leads, with its in-force line', /data-tab="fish" style="--g:/.test(td) && at(td, 'data-tab="fish" style="--g:') > at(td, 'id="open-now"'));
   setFNT('__with([__test, __test2])');
   td = today8();
-  ok('two notices: both titles, each linked to its signed notice, and UDWR\'s list as the main button', /<h2>UDWR has posted 2 changes<\/h2>/.test(td) && td.includes('href="https://wildlife.utah.gov/pdf/guidebooks/emergency-changes/emergency-change-2026-10-01-test-pond.pdf" target="_blank" rel="noopener">Test Pond (Iron County)</a>') && td.includes('href="https://wildlife.utah.gov/pdf/guidebooks/emergency-changes/emergency-change-2026-10-02-other-pond.pdf" target="_blank" rel="noopener">Other Pond (Utah County)</a>') && td.includes('<a class="btn" href="https://wildlife.utah.gov/guidebooks" target="_blank" rel="noopener">UDWR\'s list of changes</a>'));
+  ok('two notices: both titles, each linked to its signed notice, and UDWR\'s list as the main button', /<h2>UDWR has posted 2 changes not yet built into the rules<\/h2>/.test(td) && td.includes('href="https://wildlife.utah.gov/pdf/guidebooks/emergency-changes/emergency-change-2026-10-01-test-pond.pdf" target="_blank" rel="noopener">Test Pond (Iron County)</a>') && td.includes('href="https://wildlife.utah.gov/pdf/guidebooks/emergency-changes/emergency-change-2026-10-02-other-pond.pdf" target="_blank" rel="noopener">Other Pond (Utah County)</a>') && td.includes('<a class="btn" href="https://wildlife.utah.gov/guidebooks" target="_blank" rel="noopener">UDWR\'s list of changes</a>'));
   setFNT('Object.assign(JSON.parse(JSON.stringify(__clean)), { last_ok: new Date(Date.now() - 7 * 86400000).toISOString() })');
   ok('a list not read for a week leads, in the Fishing card\'s own words', /<h2>UDWR's list of changes has not been read lately<\/h2>/.test(today8()));
   setFNT('__clean');
@@ -391,6 +391,13 @@ async function app(opts = {}) {
   ok('an edited list leads with its own headline', /<h2>UDWR's list of changes is different<\/h2>/.test(leadOf('__list')));
   ok('a read that failed today says it could not be read', (h => /<h2>UDWR's list of changes could not be read<\/h2>/.test(h) && /since it was last read/.test(h))(leadOf('__fail')));
   ok('no list on the phone says so, with no last-read line', (h => /<h2>UDWR's list of changes is not on this phone<\/h2>/.test(h) && !/last read/.test(h))(leadOf('null')));
+  ok('a list never read says it could not be read, never "since it was last read"', (h => /<h2>UDWR's list of changes could not be read<\/h2>/.test(h) && /A change UDWR has posted will not be shown here\./.test(h) && !/since it was last read/.test(h))(leadOf('Object.assign(JSON.parse(JSON.stringify(__clean)), { last_ok: null })')));
+  const rowOf = expr => { setFNT(expr); const h = today8(), i = h.indexOf('data-tab="fish" style="--g:'); return i < 0 ? '' : h.slice(i, h.indexOf('</button>', i)); };
+  const leadHead = expr => (/<h2>([^<]*)<\/h2>/.exec(leadOf(expr)) || [])[1];
+  ok('the Fishing row under each lead carries the same headline as the lead', ['__gone', '__book', '__list', '__fail', 'null'].every(x => { const r = rowOf(x), hd = leadHead(x); return hd && r.includes('<span class="t">' + hd + '</span>'); }) && !/something new/.test(today8()));
+  ok('under a one-notice lead the row names the state, not the water', /<span class="t">UDWR has posted a change not yet built into the rules<\/span>/.test(rowOf('__with([__test])')));
+  vm.runInContext(`__chg2 = JSON.parse(JSON.stringify(__clean)); __chg2.notices.slice(0, 2).forEach(n => { n.sha = 'reworded00000000'; });`, S.box);
+  if (vm.runInContext('__clean.notices.length', S.box) >= 2) ok('two reworded notices: the first is named and one more is counted, worded as reworded or replaced', (h => / 1 more has been reworded or replaced; Open Fish lists them\./.test(h))(leadOf('__chg2')) && /<span class="t">UDWR has reworded or replaced 2 notices<\/span>/.test(rowOf('__chg2')));
   setFNT('__clean');
   setFNT('__with([__test])');
   td = today8();

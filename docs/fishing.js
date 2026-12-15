@@ -1164,16 +1164,30 @@ function fInForce(now) {
   let h = fKokaneeBox(now);
   return h + fChangesCard(now);
 }
+/* One headline per state of the rules and UDWR's list, shared by the Today lead and the
+   Fishing row so the two never disagree. '' when nothing is flagged. The order is the
+   lead's: the year first, then what UDWR has posted, then whether its list was read. */
+function fHeadline(n, ed) {
+  const k = (c, one, many) => c === 1 ? one : many.replace('N', c);
+  if (!ed.current) return ed.late ? `The ${esc(ed.year)} fishing rules are out of date` : `The ${esc(ed.year)} fishing rules are not in force yet`;
+  if (n.unread.length) return k(n.unread.length, 'UDWR has posted a change not yet built into the rules', 'UDWR has posted N changes not yet built into the rules');
+  if (n.changed.length) return k(n.changed.length, 'UDWR has reworded or replaced a notice', 'UDWR has reworded or replaced N notices');
+  if (n.book) return 'UDWR has replaced the guidebook file';
+  if (n.gone.length) return k(n.gone.length, 'UDWR no longer lists a change', 'UDWR no longer lists N changes');
+  if (n.list) return 'UDWR\'s list of changes is different';
+  if (n.failed || n.old) return !FNT ? 'UDWR\'s list of changes is not on this phone' : n.old && n.stale ? 'UDWR\'s list of changes has not been read lately' : 'UDWR\'s list of changes could not be read';
+  return '';
+}
 function cardFish() {
   if (!FR) { fishLoad(); return ''; }
   const now = fNow(), ed = fEdition(now);
-  if (!ed.current) return `<div class="sec-title">Fishing</div><div class="card"><button class="row" data-tab="fish" style="--g:var(--crit)"><span class="pill"></span><span><span class="t">The ${esc(ed.year)} fishing rules ${ed.late ? 'are out of date' : 'are not in force yet'}</span><span class="s">Open Fish for details</span></span><span class="v">&rsaquo;</span></button></div>`;
+  if (!ed.current) return `<div class="sec-title">Fishing</div><div class="card"><button class="row" data-tab="fish" style="--g:var(--crit)"><span class="pill"></span><span><span class="t">${fHeadline(null, ed)}</span><span class="s">Open Fish for details</span></span><span class="v">&rsaquo;</span></button></div>`;
   const on = (FR.amendments || []).map(a => ({ a, st: fAmendState(a, now) })).filter(x => x.st.k === 'on');
   const soon = on.filter(x => x.st.left <= 7), n = fNotices(), k = FR.statewide.rules.find(r => r.id === 'kokanee');
   const kok = k && fAnyOn(k.fx[0].w, now);
-  const alert = n.unread.length || n.book || n.gone.length || n.changed.length || n.list, blind = n.failed || n.old;
-  return `<div class="sec-title">Fishing</div><div class="card"><button class="row" data-tab="fish" style="--g:${alert || blind ? 'var(--crit)' : 'var(--fish)'}"><span class="pill"></span>
-    <span><span class="t">${alert ? 'UDWR has posted something new' : blind ? 'UDWR\'s list of changes has not been read lately' : on.length + ' emergency change' + (on.length === 1 ? '' : 's') + ' in force'}</span>
+  const head = fHeadline(n, ed);
+  return `<div class="sec-title">Fishing</div><div class="card"><button class="row" data-tab="fish" style="--g:${head ? 'var(--crit)' : 'var(--fish)'}"><span class="pill"></span>
+    <span><span class="t">${head || on.length + ' emergency change' + (on.length === 1 ? '' : 's') + ' in force'}</span>
     <span class="s">${soon.length ? soon.length + ' end' + (soon.length === 1 ? 's' : '') + ' within a week (' + esc(soon.map(x => x.a.name.replace(/ (Reservoir|Park Pond)$/, '')).join(', ')) + ')' : 'None ending this week'}${kok ? ' &middot; kokanee may not be kept' : ''}</span></span>
     <span class="v">&rsaquo;</span></button></div>`;
 }
@@ -1192,35 +1206,35 @@ function leadFish() {
   const read = FNT && FNT.last_ok && !isNaN(new Date(FNT.last_ok)) ? `<p class="src">UDWR's list of fishing changes last read ${esc(fWhen(new Date(FNT.last_ok)))}</p>` : '';
   const lead = (title, text, main) => `<div class="lab">Fishing &middot; UDWR</div><h2>${title}</h2><p class="sub">${text}</p>
     <div class="acts">${main}<button class="btn ghost" data-tab="fish">Open Fish</button></div>${read}`;
-  if (!ed.current) return lead(ed.late ? `The ${esc(ed.year)} fishing rules are out of date` : `The ${esc(ed.year)} fishing rules are not in force yet`,
+  const head = fHeadline(n, ed);
+  if (!head) return '';
+  const more = (c, what) => c > 1 ? ` ${c - 1} more ${c === 2 ? 'has' : 'have'} been ${what}; Open Fish lists them.` : '';
+  if (!ed.current) return lead(head,
     ed.late ? `These are the ${esc(ed.year)} rules and ${esc(ed.year)} is over. The ${esc(ed.year + 1)} guidebook governs now. Do not rely on them, or on any date worked out from them.`
       : `These are the ${esc(ed.year)} rules. This phone's date is before ${esc(ed.year)}. Do not rely on them.`,
     out(F_GUIDEBOOKS, 'UDWR guidebooks'));
   if (n.unread.length === 1) return lead(esc(n.unread[0].title),
     'UDWR has posted a change that is not yet built into the rules in this app. If it is for the water you are on, the notice governs, not what the app shows.',
     out(n.unread[0].url, 'Read the signed notice'));
-  if (n.unread.length) return lead(`UDWR has posted ${n.unread.length} changes`,
-    'They are not yet built into the rules in this app. If one is for the water you are on, the notice governs, not what the app shows.' +
+  if (n.unread.length) return lead(head,
+    'If one is for the water you are on, the notice governs, not what the app shows.' +
     `<span class="lead-list">${n.unread.map(x => `<a href="${esc(x.url)}" target="_blank" rel="noopener">${esc(x.title)}</a>`).join('')}</span>`,
     out(F_GUIDEBOOKS, 'UDWR\'s list of changes'));
   if (n.changed.length) return lead(esc(n.changed[0].title),
-    'UDWR has reworded this notice, or replaced the signed notice, since it was read in. If it is for the water you are on, the notice governs, not what the app shows.' +
-    (n.changed.length > 1 ? ` UDWR has reworded ${n.changed.length - 1} more; Open Fish lists them.` : ''),
+    'UDWR has reworded this notice, or replaced the signed notice, since it was read in. If it is for the water you are on, the notice governs, not what the app shows.' + more(n.changed.length, 'reworded or replaced'),
     out(n.changed[0].url, 'Read the signed notice'));
-  if (n.book) return lead('UDWR has replaced the guidebook file',
+  if (n.book) return lead(head,
     'That was after the rules in this app were built. It may be a correction or next year\'s edition. Check anything that matters against the guidebook itself.',
     out(F_GUIDEBOOKS, 'UDWR guidebooks'));
-  if (n.gone.length) return lead('UDWR no longer lists a change',
-    `UDWR no longer lists the emergency change for ${esc(n.gone[0].name)}. It may have been withdrawn. Treat the guidebook rule as the one in force until you have checked.` +
-    (n.gone.length > 1 ? ` ${n.gone.length - 1} more ${n.gone.length === 2 ? 'is' : 'are'} gone from its list; Open Fish lists them.` : ''),
+  if (n.gone.length) return lead(head,
+    `UDWR no longer lists the emergency change for ${esc(n.gone[0].name)}. It may have been withdrawn. Treat the guidebook rule as the one in force until you have checked.` + more(n.gone.length, 'taken off its list'),
     out(F_GUIDEBOOKS, 'UDWR\'s list of changes'));
-  if (n.list) return lead('UDWR\'s list of changes is different',
+  if (n.list) return lead(head,
     'It is not the list the rules in this app were built from, so something on it may not be shown in the app.',
     out(F_GUIDEBOOKS, 'UDWR\'s list of changes'));
-  if (n.failed || n.old) return lead(!FNT ? 'UDWR\'s list of changes is not on this phone' : n.old ? 'UDWR\'s list of changes has not been read lately' : 'UDWR\'s list of changes could not be read',
-    (!FNT ? 'A change UDWR has posted will not be shown here.' : 'A change posted since it was last read will not be shown.') + ' Check wildlife.utah.gov/guidebooks when you have a signal.',
+  return lead(head,
+    (FNT && FNT.last_ok && !isNaN(new Date(FNT.last_ok)) ? 'A change posted since it was last read will not be shown.' : 'A change UDWR has posted will not be shown here.') + ' Check wildlife.utah.gov/guidebooks when you have a signal.',
     out(F_GUIDEBOOKS, 'UDWR\'s list of changes'));
-  return '';
 }
 function vFishNear(now) {
   let list = (FP.places || []).slice();
