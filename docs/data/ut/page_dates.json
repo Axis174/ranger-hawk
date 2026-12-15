@@ -1,11 +1,11 @@
 {
 "_note": "The date each address in sitemap.xml last changed, and a hash of the page as it stood then. Written by scraper/build_pages.js on the daily refresh; the footer's Sources last checked date and the lead's as of noon date are left out of the hash. Not edited by hand.",
 "pages": {
-"/": {"changed":"2026-11-23","sha":"5f6d71288757c202"},
+"/": {"changed":"2026-12-15","sha":"9dd8a1759c3c9c52"},
 "/hunting/": {"changed":"2026-11-23","sha":"06f57d9695418e24"},
 "/fishing/": {"changed":"2026-11-23","sha":"b4781fd01d12751a"},
 "/about/": {"changed":"2026-11-23","sha":"f3c09f3b493de014"},
-"/privacy/": {"changed":"2026-11-23","sha":"b8b6bbd15bc1704e"},
+"/privacy/": {"changed":"2026-12-15","sha":"273a220b1e6c8a4c"},
 "/how-ranger-hawk-makes-money/": {"changed":"2026-11-23","sha":"c33b71e9bbe585b5"},
 "/fishing/waters/": {"changed":"2026-11-23","sha":"4f27152289fde6e1"},
 "/hunting/units/": {"changed":"2026-11-23","sha":"3a55add6df097420"},
