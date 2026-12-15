@@ -115,9 +115,10 @@ function legalLight(day, lat = SLC.lat, lon = SLC.lon) {
 }
 /* Legal light, the lake and the snow share one panel on Today (v55, from Chris's
    redesign): one section, one card, each reading with its own heading. Every sentence
-   below is the one each card carried on its own before v55, except that the snow
-   gauges' places, heights and reading dates moved out of the sentence and onto their
-   own rows. Legal light comes only from legalLight() above, never a stored time. */
+   below is the one each card carried on its own before v55, except that each snow
+   gauge's place and height moved out of the sentence into its own cell (its reading
+   date too, when the gauges were not all read the same day). Legal light comes only
+   from legalLight() above, never a stored time. */
 function blkLight() {
   const L = legalLight(today());
   if (!L) return '';
@@ -155,11 +156,11 @@ function blkLake() {
 function blkSnow() {
   const k = DB.snow;
   if (!k || !k.stations || !k.stations.length) return '';
-  return `<div class="cblk cb-snow"><div class="cblk-h">Snow in the high country</div>
-    ${k.stations.map(s => `<div class="snowrow"><span><span class="t">${esc(s.name)}</span>
-      <span class="s">${esc(s.where)}, ${Number(s.elev_ft).toLocaleString()} ft</span></span>
-      <span class="v">${s.depth_in == null ? '--' : s.depth_in + ' in'}<small>${s.date ? 'read ' + esc(s.date) : ''}</small></span></div>`).join('')}
-    <p class="fine">Snow depth at USDA SNOTEL gauges.
+  const day = k.stations[0].date, same = k.stations.every(s => s.date === day);
+  return `<div class="cblk cb-snow"><div class="cblk-h">Snow in the high country</div><div class="snowgrid">
+    ${k.stations.map(s => `<div class="snowcell"><span class="t">${esc(s.name)}</span><span class="v">${s.depth_in == null ? '--' : s.depth_in + ' in'}</span>
+      <span class="s">${esc(s.where)}, ${Number(s.elev_ft).toLocaleString()} ft${same || !s.date ? '' : ' &middot; read ' + esc(s.date)}</span></div>`).join('')}</div>
+    <p class="fine">Snow depth at USDA SNOTEL gauges${same && day ? ', read ' + esc(day) : ''}.
     Trial Lake sits beside the Mirror Lake Highway, the ptarmigan road, which closes for winter once snow sticks.</p></div>`;
 }
 function cardConditions() {
@@ -648,7 +649,7 @@ function vToday() {
   const fx = typeof vForecast === 'function' ? '<button class="btn ghost" data-fx="open">Hunt forecast &middot; 7 days</button>' : '';
   let h = `<div class="t-open${od ? ' od' : ''}"><section class="hero lead" aria-label="Today">`;
   h += fishLead
-    ? fishLead + `<div class="acts"><button class="btn ghost" data-where="1">Where am I &middot; hunt unit from GPS</button><button class="btn ghost" data-gofind="1">Find a hunt</button>${fx}</div>`
+    ? fishLead + `<div class="acts short"><button class="btn ghost" data-where="1">Where am I &middot; hunt unit from GPS</button><button class="btn ghost" data-gofind="1">Find a hunt</button>${fx}</div>`
     : `<div class="lab">${esc(day)}</div><h2>Start with a place.</h2><p class="sub">Find a hunt or a water, then check its rules and access before you go.</p>
       <div class="acts"><button class="btn" data-gofind="1">Find a hunt</button><button class="btn ghost" data-where="1">Where am I &middot; hunt unit from GPS</button>${fx}</div>`;
   h += `</section><div class="t-trip">${typeof cardTrip === 'function' ? cardTrip() : ''}</div></div>`;

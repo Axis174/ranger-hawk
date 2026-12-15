@@ -386,7 +386,10 @@ async function app(opts = {}) {
     return ids('season', vm.runInContext('DB.seasons.seasons.map(s => s.id)', S.box)) && ids('dl', vm.runInContext('DB.seasons.deadlines.map(d => d.id)', S.box)) && ids('pt', vm.runInContext('DB.birds.map(p => p.id)', S.box)); })());
   ok('legal light on Today is the app\'s own computation for today, with the guidebook sentence', (() => { const L = vm.runInContext('legalLight(today())', S.box), c = vm.runInContext('clock', S.box);
     return [L.start, L.sunset, L.late].every(t => td.includes(`<div class="v">${c(t)}</div>`)) && /Legal light today &middot; estimate/.test(td) && /guidebook table shifts a few minutes by\s+county and is the legal one/.test(td); })());
-  ok('each snow gauge has its own row with its place and reading date', vm.runInContext('DB.snow.stations', S.box).every(g => td.includes(`<span class="t">${g.name}</span>`) && td.includes(`read ${g.date}`)) && /Snow depth at USDA SNOTEL gauges\./.test(td));
+  ok('each snow gauge has its own cell with its place, and its reading date is shown', vm.runInContext('DB.snow.stations', S.box).every(g => td.includes(`<span class="t">${g.name}</span>`) && td.includes(`${g.where}, ${Number(g.elev_ft).toLocaleString()} ft`) && td.includes(`read ${g.date}`)) && /Snow depth at USDA SNOTEL gauges(, read [0-9-]+)?\./.test(td));
+  vm.runInContext('__snow = DB.snow; DB.snow = JSON.parse(JSON.stringify(__snow)); DB.snow.stations[1].date = "2026-10-01";', S.box);
+  ok('gauges read on different days each carry their own date', (h => h.includes('&middot; read 2026-10-01') && /Snow depth at USDA SNOTEL gauges\./.test(h))(today8()));
+  vm.runInContext('DB.snow = __snow;', S.box);
   ok('a trip on time sits beside the lead', !/t-open od/.test(td) && /<div class="t-open">/.test(td));
   vm.runInContext('TRIP = { out: new Date(Date.now() - 9 * 3600000).toISOString(), back: new Date(Date.now() - 3600000).toISOString() };', S.box);
   ok('a trip past its back-by time marks the opening so the trip goes first on a phone', /<div class="t-open od">/.test(today8()) && /Trip plan &middot; OVERDUE/.test(today8()));

@@ -285,12 +285,14 @@ div.fact{cursor:default}
 .cblk-h{font-family:"IBM Plex Mono",monospace;font-size:10px;font-weight:600;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);padding:11px 14px 0}
 .cond .stats{margin-top:8px}
 .cond .fine{padding:8px 14px 11px}
-.snowrow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center;padding:6px 14px;border-bottom:1px solid var(--hair)}
-.cblk-h+.snowrow{margin-top:8px;border-top:1px solid var(--line)}
-.snowrow .t{display:block;font-weight:600;color:var(--ink);font-size:13px;line-height:1.3}
-.snowrow .s{display:block;font-size:11.5px;color:var(--muted)}
-.snowrow .v{font-family:"IBM Plex Mono",monospace;font-size:13.5px;color:var(--ink);text-align:right;white-space:nowrap}
-.snowrow .v small{display:block;font-size:9.5px;color:var(--faint);letter-spacing:.04em}
+.snowgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1px;background:var(--line);border-block:1px solid var(--line);margin-top:8px}
+.snowcell{background:var(--surface);padding:7px 10px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0 8px;align-items:baseline}
+.snowcell:last-child:nth-child(odd){grid-column:1/-1}
+.snowcell .t{font-weight:600;color:var(--ink);font-size:12.5px;line-height:1.3;min-width:0}
+.snowcell .v{font-family:"IBM Plex Mono",monospace;font-size:13.5px;color:var(--ink);white-space:nowrap}
+.snowcell .s{grid-column:1/-1;font-size:11px;line-height:1.35;color:var(--muted)}
+.cond .stat{padding:6px 10px}
+.lead .acts.short .btn{flex:0 1 auto;padding:8px 11px;font-size:12.5px}
 @media (max-width:699px){.t-open.od .t-trip{order:-1}}
 @media (min-width:700px){
   .t-open{grid-template-columns:minmax(0,1fr) 250px;align-items:start}
