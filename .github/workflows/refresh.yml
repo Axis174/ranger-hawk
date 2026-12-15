@@ -56,6 +56,13 @@ jobs:
           # writes a placeholder rather than failing the run.
           UDOT_API_KEY: ${{ secrets.UDOT_API_KEY }}
 
+      # Settles the picks game: reads the agency's daily value once, after noon Utah time two
+      # days past a question's date, and never overwrites a result. A day with nothing to
+      # settle, or an agency with no value yet, leaves the file alone and does not fail the run.
+      - name: Settle picks
+        run: python scraper/build_picks.py
+        continue-on-error: true
+
       - name: Rebuild access contacts
         run: python scraper/build_access_contacts.py
         continue-on-error: true
@@ -112,7 +119,7 @@ jobs:
       - name: Build static pages
         run: node scraper/build_pages.js
 
-      # The eight suites run against the data just written, BEFORE it is committed.
+      # The ten suites run against the data just written, BEFORE it is committed.
       # Any red suite fails the step and the job stops here: nothing is committed
       # or deployed. (No continue-on-error, no if: always() on these or on the
       # commit step.)
@@ -129,6 +136,8 @@ jobs:
           node scraper/test_forecast.js
           node scraper/test_units.js
           python3 -m unittest scraper.test_access_contacts
+          python3 -m unittest scraper.test_picks
+          node scraper/test_picks.js
 
       - name: Commit refreshed data
         run: |

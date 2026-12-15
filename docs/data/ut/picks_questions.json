@@ -1,0 +1,191 @@
+{
+  "_note": "Hand-edited, like seasons.json. Bands are three equal-chance guesses cut at the 33rd and 67th percentiles (linear interpolation between ranked values). A band's lo is inclusive and its hi is exclusive, so a value on a cut point goes to the upper band. Snow: the gauge's own NRCS SNOTEL daily snow depth (SNWD) on that calendar date, every year the AWDB REST API holds it (23 to 31 years, 1996 to 2026, read 2026-12-15), cuts rounded to whole inches. Lake: USGS 10010000 daily mean elevation (parameter 62614, statCd 00003). Over the last ten winters (15 Dec 2016 to 1 Mar 2026 pairs) the 15 Dec to 1 Mar change had a 33rd percentile of 0.6 ft and a 67th of 1.1 ft; those are added to 4,190.5 ft, the latest daily mean when this was written (14 Dec 2026), and rounded to 0.1 ft. Lake daily means are reported to 0.1 ft, which is why a band label reads 'to 4,191.5 ft' when the next band starts at 4,191.6. Settling is done by scraper/build_picks.py into picks_results.json. Dates are Utah dates. Each question carries its own 'basis'.",
+  "questions": [
+    {
+      "id": "snow-trial-lake-2027-01-01",
+      "kind": "snow",
+      "site": "828:UT:SNTL",
+      "place": "Trial Lake",
+      "date": "2027-01-01",
+      "unit": "in",
+      "bands": [
+        {
+          "id": "low",
+          "label": "Under 34 in",
+          "lo": null,
+          "hi": 34
+        },
+        {
+          "id": "mid",
+          "label": "34 to 42 in",
+          "lo": 34,
+          "hi": 43
+        },
+        {
+          "id": "high",
+          "label": "43 in or more",
+          "lo": 43,
+          "hi": null
+        }
+      ],
+      "source": "USDA NRCS SNOTEL",
+      "source_url": "https://wcc.sc.egov.usda.gov/nwcc/site?sitenum=828",
+      "basis": "SNWD on that calendar date, 1997-2026 (30 years); 33rd percentile 34 in, 67th percentile 42.72 in, each rounded to whole inches"
+    },
+    {
+      "id": "snow-trial-lake-2027-02-01",
+      "kind": "snow",
+      "site": "828:UT:SNTL",
+      "place": "Trial Lake",
+      "date": "2027-02-01",
+      "unit": "in",
+      "bands": [
+        {
+          "id": "low",
+          "label": "Under 47 in",
+          "lo": null,
+          "hi": 47
+        },
+        {
+          "id": "mid",
+          "label": "47 to 53 in",
+          "lo": 47,
+          "hi": 54
+        },
+        {
+          "id": "high",
+          "label": "54 in or more",
+          "lo": 54,
+          "hi": null
+        }
+      ],
+      "source": "USDA NRCS SNOTEL",
+      "source_url": "https://wcc.sc.egov.usda.gov/nwcc/site?sitenum=828",
+      "basis": "SNWD on that calendar date, 1997-2026 (30 years); 33rd percentile 46.57 in, 67th percentile 54.43 in, each rounded to whole inches"
+    },
+    {
+      "id": "snow-smith-and-morehouse-2027-02-01",
+      "kind": "snow",
+      "site": "763:UT:SNTL",
+      "place": "Smith and Morehouse",
+      "date": "2027-02-01",
+      "unit": "in",
+      "bands": [
+        {
+          "id": "low",
+          "label": "Under 30 in",
+          "lo": null,
+          "hi": 30
+        },
+        {
+          "id": "mid",
+          "label": "30 to 35 in",
+          "lo": 30,
+          "hi": 36
+        },
+        {
+          "id": "high",
+          "label": "36 in or more",
+          "lo": 36,
+          "hi": null
+        }
+      ],
+      "source": "USDA NRCS SNOTEL",
+      "source_url": "https://wcc.sc.egov.usda.gov/nwcc/site?sitenum=763",
+      "basis": "SNWD on that calendar date, 1996-2026 (31 years); 33rd percentile 29.9 in, 67th percentile 36.1 in, each rounded to whole inches"
+    },
+    {
+      "id": "snow-timpanogos-divide-2027-02-01",
+      "kind": "snow",
+      "site": "820:UT:SNTL",
+      "place": "Timpanogos Divide",
+      "date": "2027-02-01",
+      "unit": "in",
+      "bands": [
+        {
+          "id": "low",
+          "label": "Under 35 in",
+          "lo": null,
+          "hi": 35
+        },
+        {
+          "id": "mid",
+          "label": "35 to 52 in",
+          "lo": 35,
+          "hi": 53
+        },
+        {
+          "id": "high",
+          "label": "53 in or more",
+          "lo": 53,
+          "hi": null
+        }
+      ],
+      "source": "USDA NRCS SNOTEL",
+      "source_url": "https://wcc.sc.egov.usda.gov/nwcc/site?sitenum=820",
+      "basis": "SNWD on that calendar date, 1997-2026 (30 years); 33rd percentile 35 in, 67th percentile 53.43 in, each rounded to whole inches"
+    },
+    {
+      "id": "snow-donkey-reservoir-2027-02-01",
+      "kind": "snow",
+      "site": "452:UT:SNTL",
+      "place": "Donkey Reservoir",
+      "date": "2027-02-01",
+      "unit": "in",
+      "bands": [
+        {
+          "id": "low",
+          "label": "Under 19 in",
+          "lo": null,
+          "hi": 19
+        },
+        {
+          "id": "mid",
+          "label": "19 to 23 in",
+          "lo": 19,
+          "hi": 24
+        },
+        {
+          "id": "high",
+          "label": "24 in or more",
+          "lo": 24,
+          "hi": null
+        }
+      ],
+      "source": "USDA NRCS SNOTEL",
+      "source_url": "https://wcc.sc.egov.usda.gov/nwcc/site?sitenum=452",
+      "basis": "SNWD on that calendar date, 2004-2026 (23 years); 33rd percentile 19 in, 67th percentile 24 in, each rounded to whole inches"
+    },
+    {
+      "id": "lake-great-salt-lake-south-2027-03-01",
+      "kind": "lake",
+      "site": "10010000",
+      "place": "Great Salt Lake south arm",
+      "date": "2027-03-01",
+      "unit": "ft",
+      "bands": [
+        {
+          "id": "low",
+          "label": "Below 4,191.1 ft",
+          "lo": null,
+          "hi": 4191.1
+        },
+        {
+          "id": "mid",
+          "label": "4,191.1 to 4,191.5 ft",
+          "lo": 4191.1,
+          "hi": 4191.6
+        },
+        {
+          "id": "high",
+          "label": "4,191.6 ft or higher",
+          "lo": 4191.6,
+          "hi": null
+        }
+      ],
+      "source": "USGS Water Services",
+      "source_url": "https://waterdata.usgs.gov/monitoring-location/10010000/",
+      "basis": "15 Dec to 1 Mar change in the daily mean, winters 2016-17 to 2025-26 (10 years): 33rd percentile +0.6 ft, 67th +1.1 ft, added to 4190.5 ft (daily mean of 14 Dec 2026, the latest the agency had published), rounded to 0.1 ft"
+    }
+  ]
+}
