@@ -1167,7 +1167,7 @@ function fInForce(now) {
 function cardFish() {
   if (!FR) { fishLoad(); return ''; }
   const now = fNow(), ed = fEdition(now);
-  if (!ed.current) return `<div class="sec-title">Fishing</div><div class="card"><button class="row" data-tab="fish" style="--g:var(--crit)"><span class="pill"></span><span><span class="t">The ${esc(ed.year)} fishing rules are out of date</span><span class="s">Open Fish for details</span></span><span class="v">&rsaquo;</span></button></div>`;
+  if (!ed.current) return `<div class="sec-title">Fishing</div><div class="card"><button class="row" data-tab="fish" style="--g:var(--crit)"><span class="pill"></span><span><span class="t">The ${esc(ed.year)} fishing rules ${ed.late ? 'are out of date' : 'are not in force yet'}</span><span class="s">Open Fish for details</span></span><span class="v">&rsaquo;</span></button></div>`;
   const on = (FR.amendments || []).map(a => ({ a, st: fAmendState(a, now) })).filter(x => x.st.k === 'on');
   const soon = on.filter(x => x.st.left <= 7), n = fNotices(), k = FR.statewide.rules.find(r => r.id === 'kokanee');
   const kok = k && fAnyOn(k.fx[0].w, now);
@@ -1182,8 +1182,8 @@ function cardFish() {
    this one, a notice not built in, a notice reworded, then the guidebook replaced, a
    change withdrawn or the list edited, then a list not read lately. The main button is
    UDWR's own page: the signed notice where there is one. Everything else stays on the
-   Fish tab, which prints all of it. '' when nothing leads, and then cardFish() is drawn
-   lower down instead. */
+   Fish tab, which prints all of it. '' when nothing leads. cardFish() is drawn lower
+   down either way, for its in-force count, endings and kokanee line. */
 const F_GUIDEBOOKS = 'https://wildlife.utah.gov/guidebooks';
 function leadFish() {
   if (!FR) { fishLoad(); return ''; }
@@ -1192,8 +1192,9 @@ function leadFish() {
   const read = FNT && FNT.last_ok && !isNaN(new Date(FNT.last_ok)) ? `<p class="src">UDWR's list of fishing changes last read ${esc(fWhen(new Date(FNT.last_ok)))}</p>` : '';
   const lead = (title, text, main) => `<div class="lab">Fishing &middot; UDWR</div><h2>${title}</h2><p class="sub">${text}</p>
     <div class="acts">${main}<button class="btn ghost" data-tab="fish">Open Fish</button></div>${read}`;
-  if (!ed.current) return lead(`The ${esc(ed.year)} fishing rules are out of date`,
-    ed.late ? `These are the ${esc(ed.year)} rules and ${esc(ed.year)} is over. The ${esc(ed.year + 1)} guidebook governs now.` : `These are the ${esc(ed.year)} rules. This phone's date is before ${esc(ed.year)}.`,
+  if (!ed.current) return lead(ed.late ? `The ${esc(ed.year)} fishing rules are out of date` : `The ${esc(ed.year)} fishing rules are not in force yet`,
+    ed.late ? `These are the ${esc(ed.year)} rules and ${esc(ed.year)} is over. The ${esc(ed.year + 1)} guidebook governs now. Do not rely on them, or on any date worked out from them.`
+      : `These are the ${esc(ed.year)} rules. This phone's date is before ${esc(ed.year)}. Do not rely on them.`,
     out(F_GUIDEBOOKS, 'UDWR guidebooks'));
   if (n.unread.length === 1) return lead(esc(n.unread[0].title),
     'UDWR has posted a change that is not yet built into the rules in this app. If it is for the water you are on, the notice governs, not what the app shows.',
@@ -1203,15 +1204,21 @@ function leadFish() {
     `<span class="lead-list">${n.unread.map(x => `<a href="${esc(x.url)}" target="_blank" rel="noopener">${esc(x.title)}</a>`).join('')}</span>`,
     out(F_GUIDEBOOKS, 'UDWR\'s list of changes'));
   if (n.changed.length) return lead(esc(n.changed[0].title),
-    'UDWR has reworded this notice, or replaced the signed notice, since it was read in. If it is for the water you are on, the notice governs, not what the app shows.',
+    'UDWR has reworded this notice, or replaced the signed notice, since it was read in. If it is for the water you are on, the notice governs, not what the app shows.' +
+    (n.changed.length > 1 ? ` UDWR has reworded ${n.changed.length - 1} more; Open Fish lists them.` : ''),
     out(n.changed[0].url, 'Read the signed notice'));
-  if (n.book || n.gone.length || n.list) return lead('UDWR has posted something new',
-    n.book ? 'UDWR has replaced the guidebook file since the rules in this app were built. It may be a correction or next year\'s edition.'
-      : n.gone.length ? `UDWR no longer lists the emergency change for ${esc(n.gone[0].name)}. It may have been withdrawn.`
-      : 'UDWR\'s list of fishing changes is not the list the rules in this app were built from. Something on it may not be shown in the app.',
+  if (n.book) return lead('UDWR has replaced the guidebook file',
+    'That was after the rules in this app were built. It may be a correction or next year\'s edition. Check anything that matters against the guidebook itself.',
+    out(F_GUIDEBOOKS, 'UDWR guidebooks'));
+  if (n.gone.length) return lead('UDWR no longer lists a change',
+    `UDWR no longer lists the emergency change for ${esc(n.gone[0].name)}. It may have been withdrawn. Treat the guidebook rule as the one in force until you have checked.` +
+    (n.gone.length > 1 ? ` ${n.gone.length - 1} more ${n.gone.length === 2 ? 'is' : 'are'} gone from its list; Open Fish lists them.` : ''),
     out(F_GUIDEBOOKS, 'UDWR\'s list of changes'));
-  if (n.failed || n.old) return lead('UDWR\'s list of changes has not been read lately',
-    'A change posted since then will not be shown. Check wildlife.utah.gov/guidebooks when you have a signal.',
+  if (n.list) return lead('UDWR\'s list of changes is different',
+    'It is not the list the rules in this app were built from, so something on it may not be shown in the app.',
+    out(F_GUIDEBOOKS, 'UDWR\'s list of changes'));
+  if (n.failed || n.old) return lead(!FNT ? 'UDWR\'s list of changes is not on this phone' : n.old ? 'UDWR\'s list of changes has not been read lately' : 'UDWR\'s list of changes could not be read',
+    (!FNT ? 'A change UDWR has posted will not be shown here.' : 'A change posted since it was last read will not be shown.') + ' Check wildlife.utah.gov/guidebooks when you have a signal.',
     out(F_GUIDEBOOKS, 'UDWR\'s list of changes'));
   return '';
 }

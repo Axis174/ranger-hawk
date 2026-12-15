@@ -267,7 +267,7 @@ details.fgroup .warnbox{margin:0 12px 10px}
 .lead .src{font-size:11.5px;opacity:.7;margin:10px 0 0}
 .lead-list{display:block;margin-top:6px}
 .lead-list a{display:block;color:#fff;padding:3px 0}
-#t-open{scroll-margin-top:calc(env(safe-area-inset-top,0px) + var(--hdrh) + 10px)}
+#open-now{scroll-margin-top:calc(env(safe-area-inset-top,0px) + var(--hdrh) + 10px)}
 .fact{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"k v" "s v" "w w";gap:1px 12px;align-items:center;
   width:100%;text-align:left;background:none;border:0;border-bottom:1px solid var(--hair);padding:11px 14px;
   color:inherit;text-decoration:none;font:inherit;cursor:pointer}

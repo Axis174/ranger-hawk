@@ -164,8 +164,10 @@ function blkSnow() {
     Trial Lake sits beside the Mirror Lake Highway, the ptarmigan road, which closes for winter once snow sticks.</p></div>`;
 }
 function cardConditions() {
-  const h = blkLight() + blkLake() + blkSnow();
-  return h ? `<div class="sec-title">Legal light, lake and snow</div><div class="card cond">${h}</div>` : '';
+  const parts = [[blkLight(), 'legal light'], [blkLake(), 'lake'], [blkSnow(), 'snow']].filter(x => x[0]);
+  if (!parts.length) return '';
+  const names = parts.map(x => x[1]), title = names.length > 1 ? names.slice(0, -1).join(', ') + ' and ' + names[names.length - 1] : names[0];
+  return `<div class="sec-title">${title.charAt(0).toUpperCase() + title.slice(1)}</div><div class="card cond">${parts.map(x => x[0]).join('')}</div>`;
 }
 
 /* -------------------------------------------------------------- where am I -- */
@@ -656,7 +658,7 @@ function vToday() {
   h += todayFacts(up, on);
   h += cardConditions();
 
-  let open = `<div class="sec-title" id="t-open">Open right now</div><div class="card">`;
+  let open = `<div class="sec-title" id="open-now">Open right now</div><div class="card">`;
   open += on.length ? on.map(x => `<button class="row" data-season="${esc(x.s.id)}" style="--g:${GC[x.s.group] || 'var(--accent)'}">
       <span class="pill"></span>
       <span><span class="t">${esc(x.s.name)}</span><span class="s">${esc(x.s.bag || x.s.area || '')}</span></span>
@@ -668,7 +670,7 @@ function vToday() {
   const near = DB.birds.slice().sort((a, b) => drive(a).mins - drive(b).mins).slice(0, 5);
   side += near.map(p => rowPoint(p)).join('') || '<p class="empty">No access data.</p>';
   side += `</div>`;
-  if (!fishLead) side += (typeof cardFish === 'function' ? cardFish() : '');
+  side += (typeof cardFish === 'function' ? cardFish() : '');
   side += `<div class="sec-title">What is coming</div><div class="card">`;
   side += up.slice(0, 6).map(x => `<button class="row" data-dl="${esc(x.d.id)}" style="--g:var(--accent)">
       <span class="pill"></span>
@@ -688,7 +690,7 @@ function todayFacts(up, on) {
   /* tag is 'button data-…', 'a href="…"' or '' for a fact that opens nothing. */
   const fact = (tag, k, v, s, w) => `<${tag || 'div'} class="fact"><span class="k">${k}${tag ? ' <i>&rsaquo;</i>' : ''}</span>
     <span class="v">${v}</span><span class="s">${s}</span>${w ? `<span class="w">${w}</span>` : ''}</${tag ? tag.split(' ')[0] : 'div'}>`;
-  const ending = on.filter(x => x.st.n <= 2), list = 'a href="#t-open"';
+  const ending = on.filter(x => x.st.n <= 2), list = 'a href="#open-now"';
   let h = '<div class="card t-facts">';
   if (ending.length === 1) h += fact(`button data-season="${esc(ending[0].s.id)}"`, 'Ending within two days', '1', esc(ending[0].s.name));
   else if (ending.length) h += fact(list, 'Ending within two days', String(ending.length), `of ${on.length} open right now`);
@@ -696,7 +698,7 @@ function todayFacts(up, on) {
   else h += fact('', 'Open right now', '0', 'Nothing open today.');
   const next = up[0];
   if (next) { const n = next.st.n; h += fact(`button data-dl="${esc(next.d.id)}"`, 'Next deadline', n === 0 ? 'Today' : n + ' day' + (n === 1 ? '' : 's'), `${esc(next.d.title)} &middot; ${fmt(d0(next.d.date))}`); }
-  else h += fact('', 'Next deadline', '--', 'None listed');
+  else h += fact('', 'Next deadline', '--', 'None coming');
   const p = DB.birds.slice().sort((a, b) => drive(a).mins - drive(b).mins)[0];
   if (p) {
     const d = drive(p);
