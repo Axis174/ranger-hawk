@@ -135,7 +135,7 @@ const MONEY = {
 const DIRECTORY = {
   path: '/directory/',
   title: 'Utah outdoor directory: outfitters, guides, processors, cabins | Ranger Hawk',
-  description: 'Utah outfitters and guides, fishing guides, game processors, taxidermists, cabins and lodges, gear rentals, pack trips and shooting ranges, listed free with links to their own sites.',
+  description: 'Utah outfitters, fishing guides, game processors, taxidermists, cabins, lodges, rentals, pack trips and shooting ranges, listed free.',
 };
 
 const NOT_FOUND = {

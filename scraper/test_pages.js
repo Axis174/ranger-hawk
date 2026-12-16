@@ -103,7 +103,8 @@ function balanced(html) {
 
 /* ----------------------------------------------------------- what to expect */
 const ARTICLES = [['hunting', C.HUNTING], ['fishing', C.FISHING]].concat(C.ABOUT ? [['about', Object.assign({ path: '/about/' }, C.ABOUT)]] : []);
-const EMBEDS = [['privacy', C.PRIVACY, site.privacy, 'Privacy'], ['money', C.MONEY, site.money, 'How Ranger Hawk makes money']];
+const EMBEDS = [['privacy', C.PRIVACY, site.privacy, 'Privacy'], ['money', C.MONEY, site.money, 'How Ranger Hawk makes money']]
+  .concat(C.DIRECTORY ? [['directory', C.DIRECTORY, site.directory, 'Utah outdoor directory']] : []);
 const STATIC = ARTICLES.map(([k, c]) => ({ key: k, c, kind: 'article' })).concat(EMBEDS.map(([k, c, body, h1]) => ({ key: k, c, kind: 'embed', body, h1 })));
 const fileOf = p => p.replace(/^\/|\/$/g, '') + '/index.html';
 const DESC = d => fill(d.c.description || d.c.lead);
@@ -992,7 +993,7 @@ for (const p of ALL_PAGES) {
 
   /* the footer of every page, and the list on the home page */
   const NAV = [['Hunting in Utah', '/hunting/'], [C.HUNTING.unitIndex.label, '/hunting/units/'], ['Fishing in Utah', '/fishing/'], [C.FISHING.waterIndex.label, '/fishing/waters/']]
-    .concat(C.ABOUT ? [[C.ABOUT.label || 'About', '/about/']] : [], [['Privacy', '/privacy/'], ['How Ranger Hawk makes money', '/how-ranger-hawk-makes-money/']]);
+    .concat(C.ABOUT ? [[C.ABOUT.label || 'About', '/about/']] : [], [['Privacy', '/privacy/'], ['How Ranger Hawk makes money', '/how-ranger-hawk-makes-money/']], C.DIRECTORY ? [['Outdoor directory', '/directory/']] : []);
   const navOf = (html, re, base) => [...((re.exec(html) || [])[1] || '').matchAll(/<li><a href="([^"]+)"( aria-current="page")?>([^<]*)<\/a><\/li>/g)]
     .map(m => ({ to: new URL(m[1], base).href, label: unesc(m[3]), current: !!m[2] }));
   const wantNav = JSON.stringify(NAV.map(([label, to]) => [label, SITE + to]));
