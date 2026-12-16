@@ -115,6 +115,10 @@ const SMALL = { _note: 'fixture', checked: '2026-12-15',
     ok('no phone number in the listings', !PHONE.test(text), (text.match(PHONE) || [])[0]);
     ok('no email address in the listings', !EMAIL.test(text), (text.match(EMAIL) || [])[0]);
     ok('no street address in the listings', !STREET.test(JSON.stringify(D.items.map(x => [x.name, x.town, x.county, x.tags]))), '');
+    const words = JSON.stringify([D.items.map(x => [x.name, x.town, x.county, x.tags]), D.categories.map(c => [c.title, c.sub, (c.notes || []).map(n => n.text)])]);
+    ok('no ten-digit number and no Utah grid address (466 W 400 N) in any name, town, tag or note', !/\b\d{10}\b/.test(words) && !/\b\d{1,5}\s+[NSEW]\.?\s+\d{1,5}\s+[NSEW]\b/.test(words), (words.match(/\b\d{10}\b|\b\d{1,5}\s+[NSEW]\.?\s+\d{1,5}\s+[NSEW]\b/) || [])[0]);
+    ok('no phone number or email in the category notes', !PHONE.test(words) && !EMAIL.test(words));
+    ok('a county is shown only beside a town', D.items.every(x => !x.county || x.town), D.items.filter(x => x.county && !x.town).map(x => x.id).join(', '));
     ok('no aggregator or short-term-rental link', D.items.every(x => !/airbnb|vrbo|hipcamp|yelp|facebook\.com|tripadvisor|yellowpages/i.test(x.url)), D.items.filter(x => /airbnb|vrbo|hipcamp|yelp|facebook\.com|tripadvisor|yellowpages/i.test(x.url)).map(x => x.id).join(', '));
     ok('every category with listings has a title and a line under it', D.categories.filter(c => D.items.some(x => x.category === c.id)).every(c => c.title && c.sub));
     ok('every note links to an https page', D.categories.every(c => (c.notes || []).every(n => n.text && /^https:\/\//.test(n.url || ''))));
@@ -134,7 +138,7 @@ const SMALL = { _note: 'fixture', checked: '2026-12-15',
     const A = await app({ directory: SMALL });
     let h = await A.go('directory'), t = strip(h);
     ok('the title is Outdoor directory', A.elements.title.textContent === 'Outdoor directory', A.elements.title.textContent);
-    ok('the intro says free, not paid, not an endorsement, and to check with them', /Every listing is free: none is paid, and a listing is not an endorsement\./.test(t) && /check licences, prices and dates with them/.test(t), t.slice(0, 400));
+    ok('the intro says free, not paid, not an endorsement, and to check with them', /Businesses and public agencies that serve hunters and anglers in Utah\. Every listing is free: none is paid, and a listing is not an endorsement\./.test(t) && /check licences, prices and dates with them/.test(t), t.slice(0, 400));
     ok('the checked date reads in words', /Listings last checked 15 December 2026\./.test(t), t.slice(0, 400));
     ok('three valid listings are drawn; http, a bad id and an unknown category are not', (h.match(/class="row"/g) || []).length === 3 && h.indexOf('plain.example') < 0 && h.indexOf('badid.example') < 0 && h.indexOf('stray.example') < 0, (h.match(/class="row"/g) || []).length);
     ok('listings are A-Z within a category', h.indexOf('Alpha Guides') < h.indexOf('Zeta Outfitters'));

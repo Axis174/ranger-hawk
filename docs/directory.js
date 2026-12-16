@@ -1,6 +1,8 @@
-/* Ranger Hawk - Directory (v58): Utah businesses and public agencies that hunters and anglers
-   use, listed free: outfitters and guides, game processors, taxidermists, cabins and lodges,
-   gear rentals, pack trips, shooting ranges, and where to donate game meat.
+/* Ranger Hawk - Directory (v58): businesses and public agencies that serve hunters and anglers
+   in Utah, listed free: outfitters and guides, game processors, taxidermists, cabins and lodges,
+   gear rentals, pack trips and shooting ranges. (No meat-donation section: no Utah program's own
+   page says it takes hunters' wild game, and the Utah Food Bank lists wild game among what it
+   cannot accept, 2026-12-15.)
 
    data/ut/directory.json is hand-kept, like seasons.json:
      { _note, checked, categories: [{ id, title, sub, notes: [{ text, url, label }] }],
@@ -70,7 +72,7 @@ function dirSection(c, items) {
 }
 
 function dirIntro(d) {
-  return `<div class="card"><div class="card-b"><p class="note">Utah businesses and public agencies that hunters and anglers use. Every listing is free: none is paid, and a listing is not an endorsement. Each one links to the business's or agency's own page, so check licences, prices and dates with them.</p>
+  return `<div class="card"><div class="card-b"><p class="note">Businesses and public agencies that serve hunters and anglers in Utah. Every listing is free: none is paid, and a listing is not an endorsement. Each one links to the business's or agency's own page, so check licences, prices and dates with them.</p>
     ${d && d.checked ? `<p class="note">Listings last checked ${esc(dirDate(d.checked))}.</p>` : ''}</div></div>`;
 }
 function dirDate(s) {
@@ -99,7 +101,7 @@ function vDirectory() {
   if (DIR.cat !== 'all' && !cats.some(c => c.id === DIR.cat)) DIR.cat = 'all';
   h += `<div class="chipsrow">` + [['all', 'All']].concat(cats.map(c => [c.id, c.title])).map(([id, t]) =>
     `<button class="chip" data-dircat="${esc(id)}" aria-pressed="${DIR.cat === id}">${esc(t)}</button>`).join('') + `</div>`;
-  h += `<input class="search" id="q" placeholder="Search by name, town, county or what they offer" value="${esc(query)}">`;
+  h += `<input class="search" id="q" placeholder="Search a name, town or what they offer" value="${esc(query)}">`;
   const q = String(query || '').toLowerCase().trim();
   const hit = it => !q || [it.name, it.town, it.county, ...(Array.isArray(it.tags) ? it.tags : [])].join(' ').toLowerCase().indexOf(q) >= 0;
   const shown = cats.filter(c => DIR.cat === 'all' || c.id === DIR.cat);
