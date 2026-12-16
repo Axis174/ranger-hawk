@@ -492,7 +492,7 @@ async function run() {
     ok('band: render() lights the band after drawing the header', /  renderChrome\(\);\n  if \(typeof placeBand === 'function'\) placeBand\(tab, anchorId\(\)\);/.test(fs.readFileSync(path.join(D, 'app.js'), 'utf8')));
 
     let r = B.placeBand('today', 'slc');
-    ok('band: Today from Salt Lake City shows Central, captioned', r === 'central' && app.attrs['data-band'] === 'central' && cap.textContent === 'Mount Timpanogos and Utah Lake · USGS aerial' && cap.hidden === false, JSON.stringify([r, app.attrs, cap.textContent, cap.hidden]));
+    ok('band: Today from Salt Lake City shows Central, captioned', r === 'central' && app.attrs['data-band'] === 'central' && cap.textContent === 'Mount Timpanogos · USGS aerial' && cap.hidden === false, JSON.stringify([r, app.attrs, cap.textContent, cap.hidden]));
     r = B.placeBand('today', 'vrn');
     ok('band: Today from Vernal shows Northeastern', r === 'northeastern' && app.attrs['data-band'] === 'northeastern' && cap.textContent === 'Flaming Gorge Reservoir · USGS aerial');
     r = B.placeBand('fish', 'vrn');

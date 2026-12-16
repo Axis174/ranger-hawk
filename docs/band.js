@@ -21,7 +21,7 @@ const BAND_REGION = {
 };
 const BAND_PLACE = {
   northern: 'The Wasatch near Farmington',
-  central: 'Mount Timpanogos and Utah Lake',
+  central: 'Mount Timpanogos',
   northeastern: 'Flaming Gorge Reservoir',
   southeastern: 'The Colorado River near Moab',
   southern: 'Cedar Breaks near Cedar City'

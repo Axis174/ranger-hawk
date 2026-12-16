@@ -340,7 +340,7 @@ encoded as WebP at the highest quality under the size limit:
 | Region | Caption | Phone crop (800 x 860) | Desktop crop (1600 x 900) |
 |---|---|---|---|
 | Northern | The Wasatch near Farmington | -111.85, 40.94 at 34 m/px | -112.025, 40.99 at 34 m/px |
-| Central | Mount Timpanogos and Utah Lake | -111.72, 40.36 at 34 m/px | -111.75, 40.37 at 34 m/px |
+| Central | Mount Timpanogos | -111.72, 40.36 at 34 m/px | -111.75, 40.37 at 34 m/px |
 | Northeastern | Flaming Gorge Reservoir | -109.55, 40.90 at 34 m/px | -109.55, 40.90 at 34 m/px |
 | Southeastern | The Colorado River near Moab | -109.55, 38.535 at 34 m/px | -109.57, 38.56 at 34 m/px |
 | Southern | Cedar Breaks near Cedar City | -112.953, 37.605 at 40 m/px | -112.92, 37.62 at 34 m/px |
