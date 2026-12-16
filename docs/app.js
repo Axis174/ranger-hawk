@@ -1048,6 +1048,7 @@ function renderChrome() {
 function render() {
   if (typeof siteCount === 'function') siteCount(tab);   /* the visitor count: off unless COUNTER_CODE is set in site.js */
   renderChrome();
+  if (typeof placeBand === 'function') placeBand(tab, anchorId());   /* the place band on Today (band.js) */
   if (MAP && tab !== 'map') { try { MAP.remove(); } catch (e) { /* already gone */ } MAP = null; }
   if (tab === 'map' && MAP) { renderChrome(); return; }
   const v = { today: vToday, map: vMap, cams: (typeof vCams === 'function' ? vCams : () => '<p class="empty">Camera log did not load.</p>'), access: vAccess, fish: (typeof vFish === 'function' ? vFish : () => '<p class="empty">Fishing did not load.</p>'), seasons: vSeasons, remind: vReminders, contacts: vContacts, privacy: (typeof vPrivacy === 'function' ? vPrivacy : () => '<p class="empty">This page did not load.</p>'), money: (typeof vMoney === 'function' ? vMoney : () => '<p class="empty">This page did not load.</p>'), towns: (typeof vTowns === 'function' ? vTowns : () => '<p class="empty">This page did not load.</p>'), forecast: (typeof vForecast === 'function' ? vForecast : () => '<p class="empty">The forecast screen did not load.</p>'), picks: (typeof vPicks === 'function' ? vPicks : () => '<p class="empty">This page did not load.</p>'), stories: (typeof vStories === 'function' ? vStories : () => '<p class="empty">This page did not load.</p>'), directory: (typeof vDirectory === 'function' ? vDirectory : () => '<p class="empty">This page did not load.</p>') }[tab];

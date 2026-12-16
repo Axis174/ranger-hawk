@@ -7,8 +7,8 @@
 @font-face{font-family:"IBM Plex Mono";font-style:normal;font-weight:500;font-display:swap;src:url(fonts/IBMPlexMono-500.woff2) format("woff2")}
 @font-face{font-family:"IBM Plex Mono";font-style:normal;font-weight:600;font-display:swap;src:url(fonts/IBMPlexMono-600.woff2) format("woff2")}
 :root{
-  --ground:#E7EBE3;--surface:#FAFBF7;--sunk:#DDE2D7;--ink:#2C2C2C;--body:#394237;
-  --muted:#68715F;--faint:#8A9382;--line:#C6CDBB;--hair:#D6DCCC;
+  --ground:#EDF0E8;--surface:#FFFFFF;--sunk:#DDE2D7;--ink:#2C2C2C;--body:#394237;
+  --muted:#68715F;--faint:#8A9382;--line:#D6DCCD;--hair:#E5E9DF; /* v57 look B: a lighter ground and white cards */
   --bird:#AB5219;--deer:#7A5A2E;--elk:#1B6A5C;--turkey:#6F4A6B;--small:#5A6B3A;
   --accent:#15709A;--accent-soft:#D6EAF4;--warn:#B5651A;--crit:#A33818;
   --brand:#1D95CA;--brand-orange:#E98728;--brand-char:#2C2C2C;
@@ -321,3 +321,50 @@ div.fact{cursor:default}
 .card.feat .btn{flex:0 0 auto}
 .dirnotes{margin:8px 0 0;padding-left:18px}
 .dirnotes li{margin:0 0 6px}
+
+/* Look B, "Place band" (v57; Pete's pick on 2026-12-15). On Today the measuring town's region
+   shows its USGS aerial as a band behind the top, captioned with the place and its source
+   (band.js sets #app's data-band). Everywhere: white rounded cards on a lighter ground, rounded
+   buttons, the brand charcoal lead with its orange edge on top. The type is unchanged. */
+#app{position:relative;--band-fade:linear-gradient(180deg,rgba(16,19,15,.28) 0%,rgba(16,19,15,.05) 30%,rgba(16,19,15,.20) 60%,var(--ground) 100%)}
+.offline{position:relative;z-index:2}  /* above the band */
+main{position:relative;z-index:1}
+header.bar{border-bottom-color:transparent}  /* the 3px stays in --hdrh, so the map still starts where it did */
+#app[data-band]::before{content:"";position:absolute;left:0;right:0;top:0;height:520px;z-index:0;pointer-events:none;
+  background:var(--band-fade),var(--band-img,none) center 30%/cover no-repeat;background-color:#4A5243} /* the colour shows if the picture is not cached yet and there is no signal */
+#app[data-band="northern"]{--band-img:url(img/aerial/northern-tall.webp)}
+#app[data-band="central"]{--band-img:url(img/aerial/central-tall.webp)}
+#app[data-band="northeastern"]{--band-img:url(img/aerial/northeastern-tall.webp)}
+#app[data-band="southeastern"]{--band-img:url(img/aerial/southeastern-tall.webp)}
+#app[data-band="southern"]{--band-img:url(img/aerial/southern-tall.webp)}
+#app[data-band] header.bar{background:rgba(28,30,26,.62);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px)}
+.band-cap{max-width:760px;margin:0 auto;padding:118px 18px 0;font:500 10px/1.4 "IBM Plex Mono",ui-monospace,Menlo,monospace;
+  letter-spacing:.12em;text-transform:uppercase;color:rgba(255,255,255,.92);text-shadow:0 1px 3px rgba(0,0,0,.75)}
+.band-cap[hidden]{display:none}
+.hero{border-left:0;border-top:4px solid #E98728;border-radius:12px;background:rgba(36,38,34,.94);
+  box-shadow:0 10px 28px rgba(10,12,9,.35);padding:18px 17px}
+.lead h2{font-size:28px;line-height:1.06}
+.card{border:0;border-radius:12px;box-shadow:0 1px 2px rgba(20,24,18,.06),0 6px 18px rgba(20,24,18,.07)}
+.btn,.homesel,.search,.seg,.camform input,.camform select{border-radius:8px}
+.fact .v{font-size:26px}
+.stats,.snowgrid{background:var(--hair);border-color:var(--hair)}
+.fstretch,details.fgroup,.fchange{border-radius:10px}
+.warnbox{border-radius:0 8px 8px 0}
+nav.tabs{background:var(--surface);background:color-mix(in srgb,var(--surface) 90%,transparent);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px)}
+/* dark: a card keeps a hairline edge, since a shadow does not show on the dark ground */
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .card{border:1px solid var(--hair);box-shadow:none}}
+:root[data-theme="dark"] .card{border:1px solid var(--hair);box-shadow:none}
+/* a section title that sits on the picture: the trip plan's, beside the lead on a wide screen
+   and first on a phone once the back-by time has passed */
+@media (max-width:699px){#app[data-band] .t-open.od .t-trip>.sec-title:first-child{color:rgba(255,255,255,.92);text-shadow:0 1px 3px rgba(0,0,0,.75)}}
+@media (min-width:700px){
+  #app{--band-fade:linear-gradient(180deg,rgba(16,19,15,.30) 0%,rgba(16,19,15,.18) 50%,transparent 74%,var(--ground) 100%)}
+  #app[data-band]::before{height:470px}
+  #app[data-band="northern"]{--band-img:url(img/aerial/northern-wide.webp)}
+  #app[data-band="central"]{--band-img:url(img/aerial/central-wide.webp)}
+  #app[data-band="northeastern"]{--band-img:url(img/aerial/northeastern-wide.webp)}
+  #app[data-band="southeastern"]{--band-img:url(img/aerial/southeastern-wide.webp)}
+  #app[data-band="southern"]{--band-img:url(img/aerial/southern-wide.webp)}
+  .band-cap{padding-top:150px}
+  #app[data-band] .t-trip>.sec-title:first-child{color:rgba(255,255,255,.92);text-shadow:0 1px 3px rgba(0,0,0,.75)}
+}
