@@ -132,6 +132,12 @@ const MONEY = {
   description: 'How Ranger Hawk may earn money, how paid links are marked, and what always stays free: the rules.',
 };
 
+const DIRECTORY = {
+  path: '/directory/',
+  title: 'Utah outdoor directory: outfitters, guides, processors, cabins | Ranger Hawk',
+  description: 'Utah outfitters and guides, fishing guides, game processors, taxidermists, cabins and lodges, gear rentals, pack trips and shooting ranges, listed free with links to their own sites.',
+};
+
 const NOT_FOUND = {
   title: 'Page not found | Ranger Hawk',
   h1: 'That page is not here',
@@ -170,4 +176,4 @@ const LLMS = {
   ],
 };
 
-module.exports = { SITE, NAME, APP, ONE_LINE, DISCLAIMER, SOURCES, HOME, HUNTING, FISHING, PRIVACY, MONEY, ABOUT, NOT_FOUND, LLMS };
+module.exports = { SITE, NAME, APP, ONE_LINE, DISCLAIMER, SOURCES, HOME, HUNTING, FISHING, PRIVACY, MONEY, DIRECTORY, ABOUT, NOT_FOUND, LLMS };

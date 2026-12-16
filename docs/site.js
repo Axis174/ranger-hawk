@@ -80,7 +80,8 @@ function siteSend(p, event) {
   } catch (e) { /* counting never breaks the app */ }
 }
 function siteCount(screen) { if (screen) siteSend('/screen/' + screen, false); }
-/* The events today: forecast-species-deer, forecast-species-elk and forecast-why (docs/forecast.js).
+/* The events today: forecast-species-deer, forecast-species-elk and forecast-why (docs/forecast.js),
+   and dir-<listing id> for a tap on a Directory listing (docs/directory.js).
    The Privacy screen names them; name a new one there when one is added here. */
 function siteEvent(name) { if (typeof name === 'string' && /^[a-z0-9-]+$/.test(name)) siteSend('/event/' + name, true); }
 
@@ -88,7 +89,7 @@ function siteEvent(name) { if (typeof name === 'string' && /^[a-z0-9-]+$/.test(n
 function vPrivacy() {
   const counted = COUNTER_CODE === ''
     ? 'Ranger Hawk does not count visitors today. If that changes, this page will say what is counted.'
-    : 'While you are online, the app tells GoatCounter, a visitor-counting service, which screen was opened, for example Fish, and on first open the address of the page that linked you here. GoatCounter also sees your browser type, operating system, language and the country your connection comes from. It sets no cookie and says it does not store IP addresses. What you type and where you are never go to it. On the Hunt forecast screen it also counts three taps the same way, by name alone: Mule deer, Elk, and Why these factors. No spot, no coordinates and no unit name go with them.';
+    : 'While you are online, the app tells GoatCounter, a visitor-counting service, which screen was opened, for example Fish, and on first open the address of the page that linked you here. GoatCounter also sees your browser type, operating system, language and the country your connection comes from. It sets no cookie and says it does not store IP addresses. What you type and where you are never go to it. On the Hunt forecast screen it also counts three taps the same way, by name alone: Mule deer, Elk, and Why these factors. No spot, no coordinates and no unit name go with them. On the Directory screen it counts a tap on a listing the same way, by a short name for that listing alone.';
   return `<div class="card"><div class="card-b"><p class="note">Ranger Hawk has no accounts, no ads and no cookies. Almost everything you do in it stays on your phone. This page lists what is kept there, and the few things that leave.</p></div></div>
 
   <div class="sec-title">Kept on your phone</div><div class="card"><div class="card-b priv">

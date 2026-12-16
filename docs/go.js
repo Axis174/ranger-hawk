@@ -53,6 +53,8 @@ const GO_DEST = [
     keys: ['picks', 'my picks', 'pick game', 'guessing game'], weak: [] },
   { id: 'stories', title: 'Stories', sub: 'Stories from hunters and anglers, and how to send yours', tab: 'stories',
     keys: ['stories', 'send a story', 'send my story'], weak: [] },
+  { id: 'directory', title: 'Outdoor directory', sub: 'Outfitters, guides, processors, taxidermists, cabins, rentals and ranges, listed free', tab: 'directory',
+    keys: ['directory', 'outdoor directory', 'outfitter', 'outfitters', 'hunting guides', 'game processor', 'game processors', 'meat processor', 'butcher', 'butchers', 'taxidermist', 'taxidermy', 'cabin rental', 'cabin rentals', 'cabins', 'yurt', 'yurts', 'lodging', 'lodges', 'shooting range', 'shooting ranges', 'gear rental', 'pack trip', 'pack trips', 'donate meat'], weak: [] },
   { id: 'towns', title: 'Home towns', sub: 'The towns drive times are measured from, and your words for them', tab: 'towns',
     keys: ['home towns', 'change home', 'change my home', 'change towns', 'change my towns'], weak: [] },
   { id: 'privacy', title: 'Privacy', sub: 'What stays on your phone and what leaves it', tab: 'privacy',

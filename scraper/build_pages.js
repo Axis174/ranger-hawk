@@ -284,7 +284,7 @@ function loadSite() {
   };
   box.window = box; box.self = box; box.globalThis = box;
   vm.createContext(box);
-  for (const f of ['state.js', 'site.js']) {
+  for (const f of ['state.js', 'site.js', 'stories.js', 'directory.js']) {
     try { vm.runInContext(fs.readFileSync(path.join(DOCS, f), 'utf8'), box, { filename: 'docs/' + f }); }
     catch (e) {
       throw new BuildError(`loading docs/${f} failed: ${e.message}\n  The Privacy and Money screens are drawn by running the real scripts. If ${f} now needs another browser global at load time, add it to the stub set in loadSite() in scraper/build_pages.js.`);
@@ -300,7 +300,14 @@ function loadSite() {
   } catch (e) { /* the fallback is the app's own first paint: no paid links */ }
   const privacy = vm.runInContext('vPrivacy()', box), money = vm.runInContext('vMoney()', box);
   if (typeof privacy !== 'string' || typeof money !== 'string' || !privacy.length || !money.length) throw new BuildError('vPrivacy() or vMoney() returned nothing');
-  return { privacy, money };
+  /* The Directory page is drawn by the screen's own code from the hand-kept listings file. */
+  let directory = '';
+  if (C.DIRECTORY) {
+    const dir = readJson('directory.json');
+    directory = vm.runInContext('dirStatic(' + JSON.stringify(dir) + ')', box);
+    if (typeof directory !== 'string' || directory.indexOf('class="row"') < 0) throw new BuildError('dirStatic() drew no listings from docs/data/ut/directory.json');
+  }
+  return { privacy, money, directory };
 }
 
 /* ------------------------------------------------------------------- pages --- */
@@ -313,6 +320,7 @@ function pageDefs() {
   defs.push(
     { key: 'privacy', label: 'Privacy', c: C.PRIVACY, kind: 'embed', embed: 'privacy', h1: 'Privacy' },
     { key: 'money', label: 'How Ranger Hawk makes money', c: C.MONEY, kind: 'embed', embed: 'money', h1: 'How Ranger Hawk makes money' });
+  if (C.DIRECTORY) defs.push({ key: 'directory', label: 'Outdoor directory', c: C.DIRECTORY, kind: 'embed', embed: 'directory', h1: 'Utah outdoor directory' });
   return defs;
 }
 const fileOf = p => p === '/' ? path.join(DOCS, 'index.html') : path.join(DOCS, p.replace(/^\/|\/$/g, ''), 'index.html');

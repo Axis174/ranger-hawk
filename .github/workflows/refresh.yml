@@ -119,7 +119,7 @@ jobs:
       - name: Build static pages
         run: node scraper/build_pages.js
 
-      # The ten suites run against the data just written, BEFORE it is committed.
+      # The eleven suites run against the data just written, BEFORE it is committed.
       # Any red suite fails the step and the job stops here: nothing is committed
       # or deployed. (No continue-on-error, no if: always() on these or on the
       # commit step.)
@@ -138,6 +138,7 @@ jobs:
           python3 -m unittest scraper.test_access_contacts
           python3 -m unittest scraper.test_picks
           node scraper/test_picks.js
+          node scraper/test_directory.js
 
       - name: Commit refreshed data
         run: |
