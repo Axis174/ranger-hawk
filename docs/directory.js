@@ -63,11 +63,12 @@ function dirRow(it) {
 function dirNotes(c) {
   const n = (Array.isArray(c.notes) ? c.notes : []).filter(x => x && typeof x.text === 'string' && x.text);
   if (!n.length) return '';
-  return `<div class="card-b"><ul class="dirnotes">${n.map(x => `<li class="note">${esc(x.text)}${x.url && /^https:\/\//.test(x.url) ? ` <a href="${esc(x.url)}" target="_blank" rel="noopener">${esc(x.label || 'Source')}</a>` : ''}</li>`).join('')}</ul></div>`;
+  return `<ul class="dirnotes">${n.map(x => `<li class="note">${esc(x.text)}${x.url && /^https:\/\//.test(x.url) ? ` <a href="${esc(x.url)}" target="_blank" rel="noopener">${esc(x.label || 'Source')}</a>` : ''}</li>`).join('')}</ul>`;
 }
 
 function dirSection(c, items) {
-  return `<div class="sec-title" id="dir-${esc(c.id)}">${esc(c.title)}</div><div class="card">${c.sub ? `<div class="card-b"><p class="note">${esc(c.sub)}</p></div>` : ''}${dirNotes(c)}
+  const head = (c.sub ? `<p class="note">${esc(c.sub)}</p>` : '') + dirNotes(c);
+  return `<div class="sec-title" id="dir-${esc(c.id)}">${esc(c.title)}</div><div class="card">${head ? `<div class="card-b">${head}</div>` : ''}
     ${items.length ? dirSort(items).map(dirRow).join('') : '<p class="empty">None listed yet.</p>'}</div>`;
 }
 
