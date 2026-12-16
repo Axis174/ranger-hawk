@@ -442,6 +442,86 @@ async function run() {
     }
   }
 
+  /* ---- the place band on Today (v57, look B): one USGS aerial per UDWR region, shipped with the
+     app, picked by the measuring town, captioned with the place and its source, cached by the worker
+     the first time it is shown and never part of the install. */
+  {
+    const D = path.join(ROOT, 'docs');
+    const bandSrc = fs.readFileSync(path.join(D, 'band.js'), 'utf8');
+    const el = () => ({ attrs: {}, textContent: 'x', hidden: true, setAttribute(k, v) { this.attrs[k] = String(v); }, removeAttribute(k) { delete this.attrs[k]; } });
+    const app = el(), cap = el();
+    const box = { document: { getElementById: id => ({ app, bandcap: cap }[id] || null) }, Object, String };
+    vm.createContext(box);
+    vm.runInContext(bandSrc + '\n;this.B = { BAND_REGION, BAND_PLACE, BAND_SOURCE, placeBand };', box);
+    const B = box.B, regions = Object.keys(B.BAND_PLACE);
+    const config = JSON.parse(fs.readFileSync(path.join(D, 'data', 'ut', 'config.json'), 'utf8'));
+    ok('band: five regions, the five UDWR regions', JSON.stringify(regions.slice().sort()) === JSON.stringify(['central', 'northeastern', 'northern', 'southeastern', 'southern']), regions.join());
+    ok('band: every home town in config.json has a region, and no region is named that has no picture',
+      config.anchors.every(a => regions.includes(B.BAND_REGION[a.id])) && Object.values(B.BAND_REGION).every(r => regions.includes(r)),
+      config.anchors.filter(a => !regions.includes(B.BAND_REGION[a.id])).map(a => a.id).join());
+    ok('band: the map names only towns config.json has', Object.keys(B.BAND_REGION).every(id => config.anchors.some(a => a.id === id)));
+    /* The region is UDWR's: among UDWR's own single-county properties in the town's county, the
+       town's region is the most common one (or tied for it, as Wayne County is, 1 to 1). */
+    const props = JSON.parse(fs.readFileSync(path.join(D, 'data', 'ut', 'raw_dwr_properties.json'), 'utf8'));
+    const feats = (props.features || props).map(f => f.properties || f);
+    const name = r => r.toLowerCase();
+    const udwr = county => {
+      const n = {};
+      for (const f of feats) if (f.county === county && f.region) n[name(f.region)] = (n[name(f.region)] || 0) + 1;
+      const top = Math.max(0, ...Object.values(n));
+      return Object.keys(n).filter(k => n[k] === top);
+    };
+    const off = config.anchors.filter(a => !udwr(a.county).includes(B.BAND_REGION[a.id]));
+    ok('band: each town\'s region is the one UDWR\'s property layer gives its county', !off.length, off.map(a => a.id + ' ' + a.county + ' ' + udwr(a.county).join('/')).join('; '));
+    ok('band: each caption names a place and says "USGS aerial"', B.BAND_SOURCE === 'USGS aerial' && regions.every(r => typeof B.BAND_PLACE[r] === 'string' && B.BAND_PLACE[r].length > 5 && B.BAND_PLACE[r].length + 14 <= 48 && !/USGS|aerial/i.test(B.BAND_PLACE[r])),
+      regions.map(r => B.BAND_PLACE[r]).join(' | '));
+    const webp = f => { const b = fs.readFileSync(f); return b.slice(0, 4).toString() === 'RIFF' && b.slice(8, 12).toString() === 'WEBP'; };
+    const files = regions.flatMap(r => [['tall', 64], ['wide', 100]].map(([k, kb]) => ({ f: path.join(D, 'img', 'aerial', `${r}-${k}.webp`), kb })));
+    ok('band: each region has a phone and a desktop picture, WebP, at most 64 KB and 100 KB',
+      files.every(x => fs.existsSync(x.f) && webp(x.f) && fs.statSync(x.f).size <= x.kb * 1024), files.filter(x => !fs.existsSync(x.f) || fs.statSync(x.f).size > x.kb * 1024).map(x => path.basename(x.f)).join());
+    ok('band: docs/img/aerial holds only those ten pictures', JSON.stringify(fs.readdirSync(path.join(D, 'img', 'aerial')).sort()) === JSON.stringify(files.map(x => path.basename(x.f)).sort()));
+    const css = fs.readFileSync(path.join(D, 'styles.css'), 'utf8');
+    const wide = css.slice(css.lastIndexOf('@media (min-width:700px){\n  #app{--band-fade'));
+    ok('band: styles.css draws each region\'s phone picture, and its desktop picture on a wide screen',
+      regions.every(r => css.indexOf(`#app[data-band="${r}"]{--band-img:url(img/aerial/${r}-tall.webp)}`) > 0 && wide.indexOf(`#app[data-band="${r}"]{--band-img:url(img/aerial/${r}-wide.webp)}`) > 0));
+    const docsText = ['index.html', 'app.js', 'band.js', 'styles.css', 'sw.js'].map(f => fs.readFileSync(path.join(D, f), 'utf8')).join('\n');
+    ok('band: nothing in the app asks the National Map for anything', !/nationalmap\.gov/i.test(docsText));
+    const idx = fs.readFileSync(path.join(D, 'index.html'), 'utf8');
+    ok('band: index.html has the caption, hidden until Today draws it, and loads band.js after app.js',
+      idx.indexOf('<main><p class="band-cap" id="bandcap" hidden></p><div class="wrap" id="view">') > 0 && idx.indexOf('<script src="app.js"></script>\n<script src="band.js"></script>') > 0);
+    ok('band: render() lights the band after drawing the header', /  renderChrome\(\);\n  if \(typeof placeBand === 'function'\) placeBand\(tab, anchorId\(\)\);/.test(fs.readFileSync(path.join(D, 'app.js'), 'utf8')));
+
+    let r = B.placeBand('today', 'slc');
+    ok('band: Today from Salt Lake City shows Central, captioned', r === 'central' && app.attrs['data-band'] === 'central' && cap.textContent === 'Mount Timpanogos and Utah Lake · USGS aerial' && cap.hidden === false, JSON.stringify([r, app.attrs, cap.textContent, cap.hidden]));
+    r = B.placeBand('today', 'vrn');
+    ok('band: Today from Vernal shows Northeastern', r === 'northeastern' && app.attrs['data-band'] === 'northeastern' && cap.textContent === 'Flaming Gorge Reservoir · USGS aerial');
+    r = B.placeBand('fish', 'vrn');
+    ok('band: any other screen clears the band and hides the caption', r === null && !('data-band' in app.attrs) && cap.textContent === '' && cap.hidden === true);
+    B.placeBand('today', 'slc'); r = B.placeBand('today', 'nowhere');
+    ok('band: a town with no region shows no band', r === null && !('data-band' in app.attrs) && cap.hidden === true);
+    r = B.placeBand('today', null);
+    ok('band: no town yet (the data has not loaded) shows no band', r === null && cap.hidden === true);
+
+    /* The worker: the pictures are not in the install, are fetched the first time Today shows one,
+       kept in the app's cache, and served from it with no signal. */
+    const shell = swLoad(SW_SRC, swCaches({}), swNetwork('x')).shell;
+    ok('band: band.js is in SHELL and no picture is', shell.includes('./band.js') && !shell.some(u => /img\/aerial/.test(u)));
+    const V = SW_SRC.match(/VERSION = '([^']+)'/)[1];
+    const caches = swCaches({});
+    const up = await swUpdate(SW_SRC, caches, swNetwork('net'));
+    const pic = './img/aerial/central-tall.webp';
+    ok('band: a fresh install downloads no picture', up.installed && !Object.keys(swDump(caches)[V] || {}).some(u => /img\/aerial/.test(u)));
+    const first = await swGet(up.w, pic);
+    await settle(); await settle();
+    ok('band: the first view fetches the picture and the worker keeps it', first === 'net:' + swUrl(pic) && swDump(caches)[V][swUrl(pic)] === 'net:' + swUrl(pic));
+    const offline = swLoad(SW_SRC, caches, swNetwork('none', { offline: true }));
+    ok('band: with no signal the kept picture is served', await swGet(offline, pic) === 'net:' + swUrl(pic));
+    ok('band: with no signal a picture never shown is not there (the band falls back to its colour)', !/img\/aerial\/southern-tall/.test(Object.keys(swDump(caches)[V]).join()));
+  }
+
+  /* ---- the photo rule in CLAUDE.md (Pete, 2026-12-15): region-scale USGS aerial only. */
+  ok('CLAUDE.md carries the photo rule as Pete approved it', fs.readFileSync(path.join(ROOT, 'CLAUDE.md'), 'utf8').indexOf('No photos in the repo or on the site, except region-scale USGS aerial imagery (public domain), captioned with its source, in which no person, vehicle or individual home can be made out. No street addresses, personal phone numbers or landowner names.') > 0);
+
   console.log(`${pass} passed, ${fail} failed`);
   process.exit(fail ? 1 : 0);
 }

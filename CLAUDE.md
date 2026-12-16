@@ -21,7 +21,7 @@ Ranger Hawk (rangerhawk.com, formerly Utah Hunt Atlas) is Pete's personal, insta
 
 ## Content rules
 - The app shows the agency's words verbatim. It never works out a merged limit or season. Anything it is unsure of carries a warning, never "statewide rules apply".
-- No photos, street addresses, personal phone numbers or landowner names in the repo or on the site. Where an agency says to call, show its requirement in its words and point to its own page for the number.
+- No photos in the repo or on the site, except region-scale USGS aerial imagery (public domain), captioned with its source, in which no person, vehicle or individual home can be made out. No street addresses, personal phone numbers or landowner names. Where an agency says to call, show its requirement in its words and point to its own page for the number. (Photo rule as Pete set it on 2026-12-15, with the place band on Today; any other photo needs his word first.)
 - Secrets (API keys, tokens, passwords) never go in chat, the repo, a save point or a prompt. They go in the macOS Keychain or GitHub Actions secrets, and Pete puts them there himself.
 
 ## Money

@@ -316,6 +316,43 @@ featured Today is byte for byte what v55 drew. Before publishing a story: take o
 exact spots and trail camera details, and never publish the sender's email address. Tests are
 in `node scraper/test_picks.js`.
 
+**Place band** (Today, v57; look B from the restyle round, Pete's pick on 2026-12-15) — a
+USGS aerial of the measuring town's UDWR region sits behind the top of Today as a band, with a
+caption naming the place and its source. The rest of the look carries to every screen and to
+the website pages: a lighter ground, white rounded cards, rounded buttons, the charcoal lead
+with its orange edge on top, and a header with no blue rule (translucent over the band). The
+type is unchanged. `docs/band.js` holds the town-to-region map and the captions; `styles.css`
+picks the picture from `#app`'s `data-band`, so a phone downloads only the one it shows. The
+pictures are in `docs/img/aerial/` and are not in SHELL: the worker keeps one the first time
+it is shown, an app update clears it with the rest of the old cache, and with no signal and
+no kept copy the band shows its plain colour. Nothing is fetched from the National Map while
+the app runs. The photo rule this rests on is in CLAUDE.md: region-scale USGS aerial only,
+captioned, with no person, vehicle or individual home that can be made out.
+
+The region is UDWR's own: the town's county as UDWR's property layer places it (Ogden and
+Logan Northern; Salt Lake City, Provo and Heber City Central; Vernal Northeastern; Price and
+Moab Southeastern; Richfield, Torrey, Cedar City and St. George Southern). Wayne County is
+split one to one in that layer, so Torrey goes with Southern, the region of UDWR's Cedar City
+office, which the Contacts list gives for the Torrey and Boulder Mountain country. Each picture is a
+`USGSImageryOnly` MapServer export in Web Mercator, centred on a point at a ground resolution,
+encoded as WebP at the highest quality under the size limit:
+
+| Region | Caption | Phone crop (800 x 860) | Desktop crop (1600 x 900) |
+|---|---|---|---|
+| Northern | The Wasatch near Farmington | -111.85, 40.94 at 34 m/px | -112.025, 40.99 at 34 m/px |
+| Central | Mount Timpanogos and Utah Lake | -111.72, 40.36 at 34 m/px | -111.75, 40.37 at 34 m/px |
+| Northeastern | Flaming Gorge Reservoir | -109.55, 40.90 at 34 m/px | -109.55, 40.90 at 34 m/px |
+| Southeastern | The Colorado River near Moab | -109.55, 38.535 at 34 m/px | -109.57, 38.56 at 34 m/px |
+| Southern | Cedar Breaks near Cedar City | -112.953, 37.605 at 40 m/px | -112.92, 37.62 at 34 m/px |
+
+On a phone only the top third of the picture shows above the lead, so each phone crop puts its
+named place in the upper half. The export script, the lossless masters and a labelled USGS
+Topo copy of every crop (used to check the captions) are in
+`~/Documents/Hunt-2026/research/2026-12-15_restyle-b-build/`. To add a picture per town
+instead (Chris's prototype idea), keep the same sizes and scale, add the town's crop to
+`docs/img/aerial/`, and map the town to it in `band.js`; a closer view than region scale needs
+Pete's word under the photo rule. Tests are in `node scraper/test_site.js`.
+
 ---
 
 ## The data
