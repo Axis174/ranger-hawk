@@ -339,7 +339,7 @@ async function run() {
     ok('forecast.js calls the slot once, so it is never inside a factor row or a card', (fx.match(/paidLink\(/g) || []).length === 1, String((fx.match(/paidLink\(/g) || []).length));
     ok('go.js has the two rows', /tab: 'privacy'/.test(go) && /tab: 'money'/.test(go));
     ok('index.html loads site.js after go.js', idx.indexOf('<script src="go.js"></script>\n<script src="site.js"></script>') > 0);
-    ok('sw.js is v58 and lists site.js and paid_links.json', /VERSION = 'ranger-hawk-v58'/.test(sw) && sw.indexOf("'./site.js'") > 0 && sw.indexOf("'./data/ut/paid_links.json'") > 0);
+    ok('sw.js is v59 and lists site.js and paid_links.json', /VERSION = 'ranger-hawk-v59'/.test(sw) && sw.indexOf("'./site.js'") > 0 && sw.indexOf("'./data/ut/paid_links.json'") > 0);
     const scripts = (idx.match(/<script\b[^>]*>/g) || []).filter(t => !/type="application\/ld\+json"/.test(t));   // the structured data in <head> is not an app script
     ok('index.html loads state.js first before app.js and sw.js lists it', scripts[0] === '<script src="state.js">' && scripts.indexOf('<script src="app.js">') > 0 && sw.indexOf("'./state.js'") > 0);
   }
@@ -442,7 +442,7 @@ async function run() {
     }
   }
 
-  /* ---- the place band on Today (v57, look B): one USGS aerial per UDWR region, shipped with the
+  /* ---- the place band on Today (v59, look B): one USGS aerial per UDWR region, shipped with the
      app, picked by the measuring town, captioned with the place and its source, cached by the worker
      the first time it is shown and never part of the install. */
   {

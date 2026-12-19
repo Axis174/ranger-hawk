@@ -145,8 +145,8 @@ function labelAgrees(q) {
 
   /* 1. The files, the Menu, the routes. */
   ok('no emoji in the new screens', !EMOJI.test(srcPicks) && !EMOJI.test(srcStories));
-  ok('sw.js is v58 and lists picks.js, stories.js and the three data files once each',
-    /VERSION = 'ranger-hawk-v58'/.test(sw) && ['./picks.js', './stories.js', './data/ut/picks_questions.json', './data/ut/picks_results.json', './data/ut/stories.json'].every(f => (sw.split("'" + f + "'").length - 1) === 1));
+  ok('sw.js is v59 and lists picks.js, stories.js and the three data files once each',
+    /VERSION = 'ranger-hawk-v59'/.test(sw) && ['./picks.js', './stories.js', './data/ut/picks_questions.json', './data/ut/picks_results.json', './data/ut/stories.json'].every(f => (sw.split("'" + f + "'").length - 1) === 1));
   ok('the data files exist and parse', ['picks_questions.json', 'picks_results.json', 'stories.json'].every(f => { try { JSON.parse(fs.readFileSync(path.join(DOCS, 'data', 'ut', f), 'utf8')); return true; } catch (e) { return false; } }));
   let A = await app(FULL);
   ok('index.html loads picks.js and stories.js before go.js and site.js', A.scripts.indexOf('picks.js') > A.scripts.indexOf('roads.js') && A.scripts.indexOf('stories.js') > A.scripts.indexOf('picks.js') && A.scripts.indexOf('stories.js') < A.scripts.indexOf('go.js'));

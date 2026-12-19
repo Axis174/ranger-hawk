@@ -126,7 +126,7 @@ const SMALL = { _note: 'fixture', checked: '2026-12-15',
 
   /* ---------------------------------------------- 2. wiring: sw.js, index, Menu --- */
   const sw = fs.readFileSync(path.join(DOCS, 'sw.js'), 'utf8');
-  ok('sw.js is v58 and lists directory.js and directory.json once each', /VERSION = 'ranger-hawk-v58'/.test(sw) && ["'./directory.js'", "'./data/ut/directory.json'"].every(f => sw.split(f).length - 1 === 1));
+  ok('sw.js is v59 and lists directory.js and directory.json once each', /VERSION = 'ranger-hawk-v59'/.test(sw) && ["'./directory.js'", "'./data/ut/directory.json'"].every(f => sw.split(f).length - 1 === 1));
   const scripts = [...INDEX.matchAll(/<script\b[^>]*\bsrc="([^"]+)"[^>]*>/g)].map(m => m[1]);
   ok('index.html loads directory.js once, after stories.js (it reads STORY_EMAIL)', scripts.filter(s => s === 'directory.js').length === 1 && scripts.indexOf('directory.js') > scripts.indexOf('stories.js'), scripts.join(' '));
   const src = fs.readFileSync(path.join(DOCS, 'directory.js'), 'utf8');

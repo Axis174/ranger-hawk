@@ -316,7 +316,7 @@ featured Today is byte for byte what v55 drew. Before publishing a story: take o
 exact spots and trail camera details, and never publish the sender's email address. Tests are
 in `node scraper/test_picks.js`.
 
-**Place band** (Today, v57; look B from the restyle round, Pete's pick on 2026-12-15) — a
+**Place band** (Today, v59; look B from the restyle round, Pete's pick on 2026-12-15) — a
 USGS aerial of the measuring town's UDWR region sits behind the top of Today as a band, with a
 caption naming the place and its source. The rest of the look carries to every screen and to
 the website pages: a lighter ground, white rounded cards, rounded buttons, the charcoal lead

@@ -1,4 +1,4 @@
-/* The place band on Today (v57, look B, Pete's pick on 2026-12-15).
+/* The place band on Today (v59, look B, Pete's pick on 2026-12-15).
 
    One USGS National Map aerial per UDWR region, shipped with the app in docs/img/aerial:
    a phone crop (<region>-tall.webp, about 60 KB) and a desktop crop (<region>-wide.webp,

@@ -8,7 +8,7 @@
 @font-face{font-family:"IBM Plex Mono";font-style:normal;font-weight:600;font-display:swap;src:url(fonts/IBMPlexMono-600.woff2) format("woff2")}
 :root{
   --ground:#EDF0E8;--surface:#FFFFFF;--sunk:#DDE2D7;--ink:#2C2C2C;--body:#394237;
-  --muted:#68715F;--faint:#8A9382;--line:#D6DCCD;--hair:#E5E9DF; /* v57 look B: a lighter ground and white cards */
+  --muted:#68715F;--faint:#8A9382;--line:#D6DCCD;--hair:#E5E9DF; /* v59 look B: a lighter ground and white cards */
   --bird:#AB5219;--deer:#7A5A2E;--elk:#1B6A5C;--turkey:#6F4A6B;--small:#5A6B3A;
   --accent:#15709A;--accent-soft:#D6EAF4;--warn:#B5651A;--crit:#A33818;
   --brand:#1D95CA;--brand-orange:#E98728;--brand-char:#2C2C2C;
@@ -322,7 +322,7 @@ div.fact{cursor:default}
 .dirnotes{margin:8px 0 0;padding-left:18px}
 .dirnotes li{margin:0 0 6px}
 
-/* Look B, "Place band" (v57; Pete's pick on 2026-12-15). On Today the measuring town's region
+/* Look B, "Place band" (v59; Pete's pick on 2026-12-15). On Today the measuring town's region
    shows its USGS aerial as a band behind the top, captioned with the place and its source
    (band.js sets #app's data-band). Everywhere: white rounded cards on a lighter ground, rounded
    buttons, the brand charcoal lead with its orange edge on top. The type is unchanged. */
