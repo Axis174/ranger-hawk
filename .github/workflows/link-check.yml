@@ -1,0 +1,75 @@
+name: Directory link check
+
+# Once a week, ask every address in the Outdoor directory (docs/data/ut/directory.json)
+# for its status and report the dead or moved ones. It is apart from the daily refresh on
+# purpose: it changes nothing in the repo, never deploys, and a business's slow or
+# refusing site can never turn the refresh red. Each address is asked once, with a
+# two-second wait between requests (scraper/check_links.py says how).
+#
+# The report goes in the run's summary every week. When any link is dead or moved, the
+# same report is opened as an issue labelled directory-links, or added to the one already
+# open. A person fixes directory.json by hand, through a branch and a checker read, and
+# closes the issue. "Unsure" links (a site that refuses automated requests, a timeout)
+# are in the summary only, never an issue on their own.
+
+on:
+  schedule:
+    # Mondays 15:20 UTC (8:20 a.m. MST). GitHub starts scheduled runs hours late; a week
+    # gives plenty of room.
+    - cron: '20 15 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: link-check
+  cancel-in-progress: false
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Test the link checker
+        run: python3 -m unittest scraper.test_check_links
+
+      - name: Check the directory's links
+        run: |
+          python3 scraper/check_links.py --out link-report.md --counts link-counts.json
+          cat link-report.md >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Open or update the directory-links issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          need=$(python3 -c "import json; c=json.load(open('link-counts.json')); print(c['dead'] + c['moved'])")
+          echo "dead or moved: $need"
+          if [ "$need" = "0" ]; then
+            echo "nothing to report"
+            exit 0
+          fi
+          printf '%s\n\nRun: %s\n' "$(cat link-report.md)" "$RUN_URL" > issue-body.md
+
+          gh label create directory-links --color FBCA04 \
+            --description "A directory listing's link is dead or has moved" 2>/dev/null || true
+
+          open=$(gh issue list --label directory-links --state open --limit 1 \
+            --json number --jq '.[0].number // empty')
+          if [ -n "$open" ]; then
+            gh issue comment "$open" --body-file issue-body.md
+          else
+            gh issue create --title "Directory links to look at $(date -u +%Y-%m-%d)" \
+              --label directory-links --body-file issue-body.md
+          fi

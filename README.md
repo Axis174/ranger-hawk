@@ -826,6 +826,23 @@ python3 scraper/refresh.py && python3 scraper/build_calendar.py
 No dependencies — standard library only, so the Actions run cannot break on a
 package upgrade.
 
+### The Outdoor directory's links
+
+`docs/data/ut/directory.json` is kept by hand, like `seasons.json`. Once a week
+(Mondays, `.github/workflows/link-check.yml`, apart from the refresh) `scraper/check_links.py`
+asks every address in it for its status: a HEAD request, one GET if HEAD is refused,
+redirects followed by hand, two seconds between requests. Each address is ok, moved
+(another site or another page), dead (404, 410, or the domain is gone) or unsure (403,
+5xx, a timeout: often a site that refuses automated requests). The report is in the
+run's summary; a dead or moved link also opens or updates one issue labelled
+`directory-links`. Nothing is changed by the check: fix the listing by hand through a
+branch and a checker read, then close the issue.
+
+```bash
+python3 scraper/check_links.py --out report.md   # about five minutes
+python3 -m unittest scraper.test_check_links     # no internet needed
+```
+
 ### When the refresh runs
 
 The workflow's own schedule is set for 11:15 UTC, which would be 5:15 a.m.
