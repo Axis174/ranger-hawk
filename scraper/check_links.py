@@ -27,6 +27,7 @@ Python standard library only.
 
 import argparse
 import datetime
+import http.client
 import json
 from pathlib import Path
 import socket
@@ -57,6 +58,7 @@ class _NoRedirect(urllib.request.HTTPRedirectHandler):
 
 
 _OPENER = urllib.request.build_opener(_NoRedirect)
+_NO_SUCH_NAME = {e for e in (getattr(socket, "EAI_NONAME", None), getattr(socket, "EAI_NODATA", None)) if e is not None}
 
 
 def collect(directory):
@@ -100,7 +102,11 @@ def classify(original, status, final_url=None, error=None):
     if error is not None:
         reason = getattr(error, "reason", error)
         if isinstance(reason, socket.gaierror):
-            return "dead", "no such domain"
+            # Only "no such name" means the domain is gone; a temporary lookup
+            # failure (EAI_AGAIN and the like) says nothing about the listing.
+            if reason.errno in _NO_SUCH_NAME:
+                return "dead", "no such domain"
+            return "unsure", "DNS lookup failed"
         if isinstance(reason, (socket.timeout, TimeoutError)) or isinstance(error, (socket.timeout, TimeoutError)):
             return "unsure", "timed out"
         if isinstance(reason, ssl.SSLError) or isinstance(error, ssl.SSLError):
@@ -145,7 +151,7 @@ def check(url, wait=lambda: None):
     """Ask one address: HEAD first, then GET once if HEAD was refused or failed oddly."""
     try:
         status, final = _ask(url, "HEAD")
-    except (urllib.error.URLError, OSError, ValueError) as e:
+    except (urllib.error.URLError, OSError, ValueError, http.client.HTTPException) as e:
         if isinstance(getattr(e, "reason", None), socket.gaierror):
             return classify(url, None, error=e)
         status, final = None, None
@@ -157,7 +163,8 @@ def check(url, wait=lambda: None):
     except urllib.error.URLError as e:
         reason = getattr(e, "reason", e)
         return classify(url, None, error=e if reason != "too many redirects" else "too many redirects")
-    except (OSError, ValueError) as e:
+    except (OSError, ValueError, http.client.HTTPException) as e:
+        # A malformed reply (a garbage status line, too many headers) is unsure, never a crash.
         return classify(url, None, error=e)
     return classify(url, status, final)
 

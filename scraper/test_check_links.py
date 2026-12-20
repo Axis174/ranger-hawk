@@ -49,12 +49,13 @@ class Handler(http.server.BaseHTTPRequestHandler):
             code, loc = 301, "http://localhost:%d/ok" % self.server.server_port
         else:
             code, loc = self.ROUTES.get(path, (404, None))
+        # Recorded before the reply, so the client can never read the answer first.
+        self.server.seen.append((self.command, path, self.headers.get("User-Agent")))
         self.send_response(code)
         if loc:
             self.send_header("Location", loc)
         self.send_header("Content-Length", "0")
         self.end_headers()
-        self.server.seen.append((self.command, path, self.headers.get("User-Agent")))
 
     def do_HEAD(self):
         self._answer(True)
@@ -146,6 +147,29 @@ class LocalServer(unittest.TestCase):
         s.close()
         self.assertEqual(cl.check("http://127.0.0.1:%d/" % port)[0], "unsure")
 
+    def test_garbled_reply_is_unsure_not_a_crash(self):
+        srv = socket.socket()
+        srv.bind(("127.0.0.1", 0))
+        srv.listen(4)
+        port = srv.getsockname()[1]
+
+        def serve():
+            for _ in range(2):  # HEAD, then the GET retry
+                try:
+                    conn, _ = srv.accept()
+                except OSError:
+                    return
+                conn.recv(4096)
+                conn.sendall(b"NOT-HTTP garbage\r\n\r\n")
+                conn.close()
+
+        t = threading.Thread(target=serve, daemon=True)
+        t.start()
+        try:
+            self.assertEqual(cl.check("http://127.0.0.1:%d/" % port)[0], "unsure")
+        finally:
+            srv.close()
+
     def test_run_waits_between_every_request(self):
         directory = {"categories": [], "items": [
             {"id": "a", "name": "A", "url": self.base + "/ok", "source": self.base + "/ok"},
@@ -165,7 +189,9 @@ class NoNetworkCases(unittest.TestCase):
         self.assertEqual(cl.check("http://ranger-hawk-link-test.invalid/"), ("dead", "no such domain"))
 
     def test_classify_errors(self):
-        self.assertEqual(cl.classify("u", None, error=urllib.error.URLError(socket.gaierror(8, "x")))[0], "dead")
+        self.assertEqual(cl.classify("u", None, error=urllib.error.URLError(socket.gaierror(socket.EAI_NONAME, "x")))[0], "dead")
+        self.assertEqual(cl.classify("u", None, error=urllib.error.URLError(socket.gaierror(socket.EAI_AGAIN, "x"))),
+                         ("unsure", "DNS lookup failed"))
         self.assertEqual(cl.classify("u", None, error=urllib.error.URLError(socket.timeout("t"))), ("unsure", "timed out"))
         self.assertEqual(cl.classify("u", None, error=urllib.error.URLError(ssl.SSLError(1, "bad")))[0], "unsure")
         self.assertEqual(cl.classify("u", None, error=urllib.error.URLError(ConnectionRefusedError()))[0], "unsure")
