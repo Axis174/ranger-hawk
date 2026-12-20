@@ -1,7 +1,7 @@
 """Tests for the directory link check: pure classification, a local test server, and the real file's shape.
 
-Nothing here reaches the internet: the server listens on 127.0.0.1 only, and the one
-"no such domain" case uses the reserved .invalid name.
+Nothing here reaches the internet: the server listens on 127.0.0.1 only, and the two
+"no such domain" cases answer their own lookup (a mocked getaddrinfo), so no resolver is asked.
 """
 
 import http.server
@@ -12,6 +12,7 @@ import ssl
 import sys
 import threading
 import unittest
+from unittest import mock
 import urllib.error
 import urllib.parse
 
@@ -183,10 +184,21 @@ class LocalServer(unittest.TestCase):
         self.assertEqual(waits, [7, 7, 7, 7])
 
 
+def _no_such_name(*args, **kwargs):
+    raise socket.gaierror(socket.EAI_NONAME, "Name or service not known")
+
+
+# A real lookup of a reserved name can come back as a temporary failure on some
+# resolvers (GitHub's Ubuntu runners use systemd-resolved), so these tests answer
+# the lookup themselves: "no such name", the same on every machine, no network.
+NO_SUCH_NAME = mock.patch("socket.getaddrinfo", side_effect=_no_such_name)
+
+
 class NoNetworkCases(unittest.TestCase):
 
     def test_no_such_domain_is_dead(self):
-        self.assertEqual(cl.check("http://ranger-hawk-link-test.invalid/"), ("dead", "no such domain"))
+        with NO_SUCH_NAME:
+            self.assertEqual(cl.check("http://ranger-hawk-link-test.invalid/"), ("dead", "no such domain"))
 
     def test_classify_errors(self):
         self.assertEqual(cl.classify("u", None, error=urllib.error.URLError(socket.gaierror(socket.EAI_NONAME, "x")))[0], "dead")
@@ -242,7 +254,8 @@ class NoNetworkCases(unittest.TestCase):
             d.write_text(json.dumps({"categories": [], "items": [
                 {"id": "x", "name": "X", "url": "http://ranger-hawk-link-test.invalid/"}]}))
             out, counts = Path(tmp) / "r.md", Path(tmp) / "c.json"
-            self.assertEqual(cl.main(["--directory", str(d), "--out", str(out), "--counts", str(counts), "--delay", "0"]), 0)
+            with NO_SUCH_NAME:
+                self.assertEqual(cl.main(["--directory", str(d), "--out", str(out), "--counts", str(counts), "--delay", "0"]), 0)
             self.assertEqual(json.loads(counts.read_text())["dead"], 1)
             self.assertIn("## Dead (1)", out.read_text())
             self.assertEqual(cl.main(["--directory", str(Path(tmp) / "missing.json")]), 2)
