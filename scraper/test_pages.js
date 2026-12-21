@@ -148,7 +148,7 @@ const DIR_PAGES = C.DIRECTORY ? DIRJ.categories.filter(c => dirItemsOf(c.id).len
   w: C.DIRECTORY.categories[c.id], items: dirItemsOf(c.id), path: C.DIRECTORY.path + C.DIRECTORY.categories[c.id].slug + '/' })) : [];
 const DIR_FILES = DIR_PAGES.map(p => fileOf(p.path));
 /* Species lists (SEO run, 2026-12-21), from the hunt-list rows: a species has a page when a hunt list names it
-   on at least one unit page, at /hunting/species/<slug>/, its units A to Z, in the hunt lists' species order. */
+   on at least one unit page, at /hunting/species/<slug>/, its units A to Z, in the app's species order (H_SPECIES). */
 const SI = C.HUNTING.speciesIndex;
 const unitSpecies = u => new Set(UNIT_ROWS.filter(r => r.boundary_id === u.id).map(r => r.species));
 const SPECIES_PAGES = SI ? hunting.species.map(sp => ({ sp, units: UNIT_PAGES.filter(u => unitSpecies(u).has(sp)).sort((a, b) => a.name.localeCompare(b.name, 'en-US')) }))
@@ -997,6 +997,8 @@ if (SI) {
   const n = p => 'species ' + p.w.slug + ': ';
   ok('species lists: the build writes exactly one list per species a hunt list names on a unit page, in the hunt lists\' order',
     SPECIES_PAGES.length >= 5 && JSON.stringify(speciesGenerated.map(p => p.path)) === JSON.stringify(SPECIES_PAGES.map(p => p.path)), speciesGenerated.map(p => p.path).join(' '));
+  const rowSpecies = [...new Set(UNIT_ROWS.map(r => r.species))];
+  ok('species lists: every species a hunt-list row names is one the app knows (H_SPECIES in docs/units.js), so none is left without a list', rowSpecies.length >= 5 && rowSpecies.every(x => hunting.species.includes(x)), rowSpecies.filter(x => !hunting.species.includes(x)).join(', '));
   ok('species lists: every slug is a plain slug, used once', SPECIES_PAGES.every(p => /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(p.w.slug)) && new Set(SPECIES_PAGES.map(p => p.w.slug)).size === SPECIES_PAGES.length);
   const hub = read('hunting/index.html');
   ok('species lists: /hunting/ names every list once, after the A-to-Z link and before its own sections',

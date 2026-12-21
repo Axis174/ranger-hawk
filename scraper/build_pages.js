@@ -340,7 +340,8 @@ function directoryPages(site) {
 }
 
 /* One list per big game species at /hunting/species/<slug>/: the unit pages whose hunt lists name that
-   species (unitPages' species, the hunt lists' own words), A to Z, in the hunt lists' species order. */
+   species (unitPages' species, the hunt lists' own labels), A to Z, in the app's species order
+   (H_SPECIES in docs/units.js; test_pages.js fails if a hunt-list row names a species not in it). */
 const SPECIES_PATH = '/hunting/species/';
 function speciesPages(hunting, unitDefs) {
   const si = C.HUNTING.speciesIndex;
