@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url><loc>https://rangerhawk.com/</loc><lastmod>2026-12-19</lastmod></url>
-  <url><loc>https://rangerhawk.com/hunting/</loc><lastmod>2026-12-18</lastmod></url>
+  <url><loc>https://rangerhawk.com/hunting/</loc><lastmod>2026-12-20</lastmod></url>
   <url><loc>https://rangerhawk.com/fishing/</loc><lastmod>2026-12-18</lastmod></url>
   <url><loc>https://rangerhawk.com/about/</loc><lastmod>2026-12-18</lastmod></url>
   <url><loc>https://rangerhawk.com/privacy/</loc><lastmod>2026-12-18</lastmod></url>
@@ -353,6 +353,14 @@
   <url><loc>https://rangerhawk.com/hunting/units/west-desert-vernon/</loc><lastmod>2026-12-18</lastmod></url>
   <url><loc>https://rangerhawk.com/hunting/units/yellowstone/</loc><lastmod>2026-12-18</lastmod></url>
   <url><loc>https://rangerhawk.com/hunting/units/zion/</loc><lastmod>2026-12-18</lastmod></url>
+  <url><loc>https://rangerhawk.com/hunting/species/deer/</loc><lastmod>2026-12-20</lastmod></url>
+  <url><loc>https://rangerhawk.com/hunting/species/elk/</loc><lastmod>2026-12-20</lastmod></url>
+  <url><loc>https://rangerhawk.com/hunting/species/pronghorn/</loc><lastmod>2026-12-20</lastmod></url>
+  <url><loc>https://rangerhawk.com/hunting/species/moose/</loc><lastmod>2026-12-20</lastmod></url>
+  <url><loc>https://rangerhawk.com/hunting/species/bison/</loc><lastmod>2026-12-20</lastmod></url>
+  <url><loc>https://rangerhawk.com/hunting/species/desert-bighorn-sheep/</loc><lastmod>2026-12-20</lastmod></url>
+  <url><loc>https://rangerhawk.com/hunting/species/rocky-mountain-bighorn-sheep/</loc><lastmod>2026-12-20</lastmod></url>
+  <url><loc>https://rangerhawk.com/hunting/species/mountain-goat/</loc><lastmod>2026-12-20</lastmod></url>
   <url><loc>https://rangerhawk.com/directory/hunting-outfitters/</loc><lastmod>2026-12-20</lastmod></url>
   <url><loc>https://rangerhawk.com/directory/fishing-guides/</loc><lastmod>2026-12-20</lastmod></url>
   <url><loc>https://rangerhawk.com/directory/pack-trips/</loc><lastmod>2026-12-20</lastmod></url>

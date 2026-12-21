@@ -11,7 +11,8 @@
    Writes docs/hunting/index.html, docs/fishing/index.html, docs/privacy/index.html,
           docs/how-ranger-hawk-makes-money/index.html, docs/404.html, docs/sitemap.xml,
           docs/llms.txt (and docs/about/index.html if content.js ever exports ABOUT),
-          docs/directory/index.html and one docs/directory/<slug>/index.html per category (directoryPages)
+          docs/directory/index.html and one docs/directory/<slug>/index.html per category (directoryPages),
+          one docs/hunting/species/<slug>/index.html per big game species (speciesPages)
           docs/data/ut/page_dates.json, only on a plain run with no --date (the daily refresh)
    Edits  two marked regions of docs/index.html (seo, shell) and three keys of
           docs/manifest.webmanifest (description, lang, categories).
@@ -338,6 +339,26 @@ function directoryPages(site) {
   return pages;
 }
 
+/* One list per big game species at /hunting/species/<slug>/: the unit pages whose hunt lists name that
+   species (unitPages' species, the hunt lists' own words), A to Z, in the hunt lists' species order. */
+const SPECIES_PATH = '/hunting/species/';
+function speciesPages(hunting, unitDefs) {
+  const si = C.HUNTING.speciesIndex;
+  if (!si) return [];
+  const slugs = new Set(), pages = [];
+  for (const s of hunting.species) {
+    const units = unitDefs.pages.filter(p => p.species.includes(s));
+    if (!units.length) continue;
+    const w = Object.prototype.hasOwnProperty.call(si.species, s) ? si.species[s] : null;
+    if (!w) throw new BuildError(`the hunt lists name the species "${s}" on ${units.length} units, and scraper/pages/content.js (HUNTING.speciesIndex.species) has no page wording for it. Add its slug, noun, h1 and title there.`);
+    if (!['slug', 'noun', 'h1', 'title'].every(k => typeof w[k] === 'string' && w[k].trim())) throw new BuildError(`content.js HUNTING.speciesIndex.species["${s}"] needs a slug, noun, h1 and title`);
+    if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(w.slug) || slugs.has(w.slug)) throw new BuildError('invalid or duplicate species slug: ' + w.slug);
+    slugs.add(w.slug);
+    pages.push({ species: s, words: w, units, path: SPECIES_PATH + w.slug + '/' });
+  }
+  return pages;
+}
+
 /* ------------------------------------------------------------------- pages --- */
 function pageDefs() {
   const defs = [
@@ -412,6 +433,7 @@ function build(options = {}) {
   const waterDefs = fishingPages(fishing);
   const unitDefs = unitPages(hunting);
   const dirDefs = directoryPages(site);
+  const speciesDefs = speciesPages(hunting, unitDefs);
   const indexes = [
     { key: 'fishing', hub: C.FISHING, c: C.FISHING.waterIndex, label: 'Every water', items: waterDefs.index },
     { key: 'hunting', hub: C.HUNTING, c: C.HUNTING.unitIndex, label: 'Every hunt unit', items: unitDefs.index },
@@ -501,7 +523,7 @@ ${items.join('\n')}
       main = `<div class="wrap page">
 <h1>${esc(fill(c.h1))}</h1>
 <p class="lead">${esc(fill(c.lead))}</p>
-${index ? `<p><a href="${esc(index.path)}">${esc(index.label)}</a></p>\n` : ''}${(c.sections || []).map(s => `<section>
+${index ? `<p><a href="${esc(index.path)}">${esc(index.label)}</a></p>\n` : ''}${d.key === 'hunting' && speciesDefs.length ? linkList(C.HUNTING.speciesIndex.list, speciesDefs.map(p => `<li><a href="${esc(p.path)}">${esc(p.words.h1)}</a></li>`)) + '\n' : ''}${(c.sections || []).map(s => `<section>
 <h2>${esc(fill(s.h2))}</h2>
 ${s.p.map(p => `<p>${esc(fill(p))}</p>`).join('\n')}
 </section>`).join('\n')}
@@ -613,6 +635,31 @@ ${sheet}
       ld: [indexCrumbs(indexes[1], p)] }, rel), rel, main, 'hunting');
   }
 
+  /* ---- one list per big game species (see speciesPages): its units A to Z, the other species, the source */
+  for (const p of speciesDefs) {
+    const si = C.HUNTING.speciesIndex, rel = '../../../', url = SITE + p.path;
+    const per = t => fill(t.split('{units}').join(String(p.units.length)).split('{noun}').join(p.words.noun));
+    const others = [`<li><a href="${esc(C.HUNTING.unitIndex.path)}">${esc(C.HUNTING.unitIndex.label)}</a></li>`]
+      .concat(speciesDefs.filter(o => o !== p).map(o => `<li><a href="${esc(o.path)}">${esc(o.words.h1)}</a></li>`));
+    const crumbs = { '@context': 'https://schema.org', '@type': 'BreadcrumbList', itemListElement: [
+      { '@type': 'ListItem', position: 1, name: 'Home', item: SITE + '/' },
+      { '@type': 'ListItem', position: 2, name: 'Hunting', item: SITE + C.HUNTING.path },
+      { '@type': 'ListItem', position: 3, name: p.words.h1, item: url }] };
+    const main = `<div class="wrap page">
+<h1>${esc(p.words.h1)}</h1>
+<p class="lead">${esc(per(si.lead))}</p>
+${linkList(si.unitsList, p.units.map(u => `<li><a href="${esc(u.path)}">${esc(u.name)}</a></li>`))}
+${linkList(si.others, others)}
+<section>
+<h2>Sources</h2>
+<p class="fine">Source: Utah DWR's ${esc(huntYear)} hunt boundary lists, pulled ${esc(longDate(pulled[1]))}.</p>
+</section>
+<p class="cta"><a class="btn" href="${rel}">Open Ranger Hawk</a></p>
+</div>`;
+    out[fileOf(p.path)] = doc(staticHead({ title: per(p.words.title), description: per(si.description), canonical: url,
+      ld: [crumbs, itemList(p.words.h1, p.units.map(u => ({ name: u.name, url: SITE + u.path })))] }, rel), rel, main, 'hunting');
+  }
+
   /* ---- one page per directory category (see directoryPages): the screen's own drawing of that
      category, then the other categories and the whole directory. Footer marks the directory. */
   for (const p of dirDefs) {
@@ -683,7 +730,7 @@ ${C.DISCLAIMER}
 ## Pages
 
 ${defs.map(d => `- [${d.label}](${SITE}${d.c.path}): ${desc(d)}`).join('\n')}
-${indexes.map(i => `- [${i.c.label}](${SITE}${i.c.path}): ${fill(i.c.description)}`).join('\n')}${dirDefs.map(p => `\n- [${p.words.h1}](${SITE}${p.path}): ${p.words.description}`).join('')}
+${indexes.map(i => `- [${i.c.label}](${SITE}${i.c.path}): ${fill(i.c.description)}`).join('\n')}${speciesDefs.map(p => `\n- [${p.words.h1}](${SITE}${p.path}): ${fill(C.HUNTING.speciesIndex.description.split('{noun}').join(p.words.noun))}`).join('')}${dirDefs.map(p => `\n- [${p.words.h1}](${SITE}${p.path}): ${p.words.description}`).join('')}
 
 ## Sources
 
@@ -747,7 +794,7 @@ ${links.map(l => `<li><a href="${l.href}">${esc(l.label)}</a></li>`).join('\n')}
      It comes after every page is in out, the home page included, because it hashes them. */
   let pageDates;
   {
-    const entries = ['/'].concat(defs.map(d => d.c.path), indexes.map(i => i.c.path), waterDefs.pages.map(p => p.path), unitDefs.pages.map(p => p.path), dirDefs.map(p => p.path));
+    const entries = ['/'].concat(defs.map(d => d.c.path), indexes.map(i => i.c.path), waterDefs.pages.map(p => p.path), unitDefs.pages.map(p => p.path), speciesDefs.map(p => p.path), dirDefs.map(p => p.path));
     const stamps = [`<p>Sources last checked ${human}.</p>`, `as of noon, ${asOf}`, `as of noon, ${longDate(hunting.date)}`];
     const sha = text => crypto.createHash('sha256').update(stamps.reduce((t, stamp) => t.split(stamp).join('(date)'), text)).digest('hex').slice(0, 16);
     const prior = readPageDates(), today = fishing.date;
@@ -796,6 +843,16 @@ ${entries.map(e => `${JSON.stringify(e)}: ${JSON.stringify(pageDates[e])}`).join
       if (!fs.readdirSync(path.dirname(f)).length) fs.rmdirSync(path.dirname(f));
     }
   }
+  /* A species page whose slug changed or whose species no hunt list names any more goes too. */
+  const speciesRoot = path.join(DOCS, 'hunting', 'species');
+  if (fs.existsSync(speciesRoot)) for (const dir of fs.readdirSync(speciesRoot, { withFileTypes: true })) {
+    if (!dir.isDirectory()) continue;
+    const f = path.join(speciesRoot, dir.name, 'index.html');
+    if (!Object.prototype.hasOwnProperty.call(out, f) && fs.existsSync(f)) {
+      fs.unlinkSync(f);
+      if (!fs.readdirSync(path.dirname(f)).length) fs.rmdirSync(path.dirname(f));
+    }
+  }
   /* A category page whose slug changed or whose category went below MIN_LISTINGS goes too. Only
      index.html in a subfolder of docs/directory/ is removed; any other file is left. */
   const dirRoot = path.join(DOCS, 'directory');
@@ -811,7 +868,7 @@ ${entries.map(e => `${JSON.stringify(e)}: ${JSON.stringify(pageDates[e])}`).join
     fs.mkdirSync(path.dirname(f), { recursive: true });
     fs.writeFileSync(f, out[f].endsWith('\n') || f.endsWith('.webmanifest') ? out[f] : out[f] + '\n');
   }
-  return { counts, iso, date: fishing.date, fishing: waterDefs, hunting: unitDefs, directory: dirDefs, pageDates, files: Object.keys(out).map(f => path.relative(ROOT, f)).sort() };
+  return { counts, iso, date: fishing.date, fishing: waterDefs, hunting: unitDefs, species: speciesDefs, directory: dirDefs, pageDates, files: Object.keys(out).map(f => path.relative(ROOT, f)).sort() };
 }
 
 function replaceRegion(html, start, end, inner) {
@@ -820,7 +877,7 @@ function replaceRegion(html, start, end, inner) {
   return html.slice(0, a + start.length) + '\n' + inner + '\n' + html.slice(b);
 }
 
-module.exports = { build, readPageDates, loadSite, loadFishing, fishingPages, loadUnits, unitPages, directoryPages, MIN_LISTINGS, utahDate, denverNoon, computeCounts, checkCounts, refreshDate, humanDate, BuildError };
+module.exports = { build, readPageDates, loadSite, loadFishing, fishingPages, loadUnits, unitPages, speciesPages, directoryPages, MIN_LISTINGS, utahDate, denverNoon, computeCounts, checkCounts, refreshDate, humanDate, BuildError };
 
 if (require.main === module) {
   try {

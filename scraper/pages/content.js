@@ -44,6 +44,28 @@ const HUNTING = {
     title: 'Every Utah big game hunt unit, A to Z | Ranger Hawk',
     description: "Utah DWR's big game hunt boundary units, A to Z. Each unit on a {hunt_year} hunt list has a page with its boundary description, seasons and hunts.",
   },
+  /* One list per big game species (SEO run, 2026-12-21), at /hunting/species/<slug>/: the units a
+     hunt list names for that species, A to Z, each linking its unit page. Keyed by the species name
+     as the hunt lists spell it (hunt_units_<year>.json). A species with units and no entry here
+     stops the build. {units} and {noun} are filled per page; the lead says only what every unit
+     page says of itself. */
+  speciesIndex: {
+    list: 'Hunt units by species',
+    unitsList: 'Units, A to Z',
+    others: 'Other species',
+    lead: 'The {units} Utah big game hunt units that a {hunt_year} Utah DWR hunt list names for {noun}, A to Z. Each unit’s page has Utah DWR’s boundary description and the unit’s {hunt_year} seasons and hunts as Ranger Hawk reads them.',
+    description: 'Utah big game hunt units a {hunt_year} Utah DWR hunt list names for {noun}, A to Z, each linked to its boundary description and hunts.',
+    species: {
+      'Deer': { slug: 'deer', noun: 'deer', h1: 'Utah deer hunt units', title: 'Utah deer hunt units, {hunt_year} | Ranger Hawk' },
+      'Elk': { slug: 'elk', noun: 'elk', h1: 'Utah elk hunt units', title: 'Utah elk hunt units, {hunt_year} | Ranger Hawk' },
+      'Pronghorn': { slug: 'pronghorn', noun: 'pronghorn', h1: 'Utah pronghorn hunt units', title: 'Utah pronghorn hunt units, {hunt_year} | Ranger Hawk' },
+      'Moose': { slug: 'moose', noun: 'moose', h1: 'Utah moose hunt units', title: 'Utah moose hunt units, {hunt_year} | Ranger Hawk' },
+      'Bison': { slug: 'bison', noun: 'bison', h1: 'Utah bison hunt units', title: 'Utah bison hunt units, {hunt_year} | Ranger Hawk' },
+      'Mountain Goat': { slug: 'mountain-goat', noun: 'mountain goat', h1: 'Utah mountain goat hunt units', title: 'Utah mountain goat hunt units, {hunt_year} | Ranger Hawk' },
+      'Rocky Mountain Bighorn Sheep': { slug: 'rocky-mountain-bighorn-sheep', noun: 'Rocky Mountain bighorn sheep', h1: 'Utah Rocky Mountain bighorn sheep hunt units', title: 'Utah Rocky Mountain bighorn hunt units, {hunt_year} | Ranger Hawk' },
+      'Desert Bighorn Sheep': { slug: 'desert-bighorn-sheep', noun: 'desert bighorn sheep', h1: 'Utah desert bighorn sheep hunt units', title: 'Utah desert bighorn hunt units, {hunt_year} | Ranger Hawk' },
+    },
+  },
   title: 'Utah hunting seasons, units, draw odds, access | Ranger Hawk',
   description: 'Utah bird, turkey and general deer and elk seasons with what is open today, the hunts where you want to go, draw odds for your points, offline maps.',
   h1: 'Utah hunting, in one free app',
@@ -140,8 +162,8 @@ const DIRECTORY = {
      directory screen's own code (docs/directory.js). Keyed by the category id in directory.json.
      A category with listings and no entry here stops the build; a category with fewer than
      MIN_LISTINGS listings stays on /directory/ only. Each description names the category and
-     says how it is listed, and says nothing about a rule: the agency notes appear on the page in
-     the agency's own words. "Listed free" and "not an endorsement" are the directory screen's own
+     says how it is listed, and says nothing about a rule: the category's notes (directory.json) appear
+     on the page as the directory screen draws them, with their links. "Listed free" and "not an endorsement" are the directory screen's own
      claims (dirIntro); if a paid listing ever appears, these lines change with it (CLAUDE.md, Money). */
   categoryList: 'Each category on its own page',
   moreList: 'More of the directory',
@@ -154,9 +176,9 @@ const DIRECTORY = {
     fishing_guide: { slug: 'fishing-guides', noun: 'fishing guides and fly shops',
       h1: 'Utah fishing guides', title: 'Utah fishing guides and fly shops | Ranger Hawk',
       description: 'Utah fishing guides and fly shops on the Provo, the Green, the Weber and more, listed free and linked to their own sites. Not an endorsement.' },
-    packer: { slug: 'pack-trips', noun: 'listings for pack trips, drop camps and stock',
-      h1: 'Utah pack trips, drop camps and stock', title: 'Utah pack trips and drop camps | Ranger Hawk',
-      description: 'Horse and mule pack trips, drop camps and stock in Utah, listed free and linked to their own sites. A listing is not an endorsement.' },
+    packer: { slug: 'pack-trips', noun: 'listings for pack trips and drop camps',
+      h1: 'Utah pack trips and drop camps', title: 'Utah pack trips and drop camps | Ranger Hawk',
+      description: 'Horseback pack trips and drop camps in Utah, listed free and linked to their own sites. A listing is not an endorsement.' },
     processor: { slug: 'game-processors', noun: 'wild game processors',
       h1: 'Utah wild game processors', title: 'Utah wild game processors | Ranger Hawk',
       description: 'Utah wild game processors for deer, elk and more, listed free and linked to their own sites, with Utah DWR’s notes for hunters in its own words.' },
@@ -165,7 +187,8 @@ const DIRECTORY = {
       description: 'Utah taxidermists for shoulder mounts, European mounts and more, listed free and linked to their own sites. A listing is not an endorsement.' },
     agency_lodging: { slug: 'public-cabins', noun: 'public cabins, yurts and guard stations',
       h1: 'Utah public cabins, yurts and guard stations', title: 'Utah public cabins, yurts and guard stations | Ranger Hawk',
-      description: 'Cabins, yurts and guard stations that public agencies rent in Utah, listed free, each linked to the agency’s own page.' },
+      // True while every listing links to Recreation.gov or Utah State Parks; test_pages.js holds it.
+      description: 'Cabins, yurts and guard stations that public agencies rent in Utah, listed free, each linked to its page on Recreation.gov or Utah State Parks.' },
     lodge: { slug: 'lodges-and-cabins', noun: 'lodges, guest ranches and cabin resorts',
       h1: 'Utah lodges, guest ranches and cabins', title: 'Utah lodges, guest ranches and cabins | Ranger Hawk',
       description: 'Utah lodges, guest ranches and cabin resorts, listed free and linked to their own websites. A listing is not an endorsement.' },

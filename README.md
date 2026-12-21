@@ -765,6 +765,14 @@ the app says.
   `LocalBusiness`: the listings carry no address, by rule). `/directory/` ends with the list of
   category pages; each category page ends with the others. The pages are in the sitemap and
   llms.txt, and outside the service worker's SHELL, like the water and unit pages.
+- **A list for every big game species (since the SEO run, 2026-12-21)**:
+  `docs/hunting/species/<slug>/` for each species a hunt list names on at least one unit
+  page (deer, elk, pronghorn, moose, bison, mountain goat and both bighorn sheep today): the
+  units A to Z, each linking its unit page, the other lists, and the hunt lists' pull date as
+  the source. The species comes from the hunt-list rows (`unitPages`), so a list is true by
+  construction. Wording is `content.js` `HUNTING.speciesIndex`; a species with units and no
+  entry there stops the build. `/hunting/` names every list after its A-to-Z link. ItemList of
+  the unit pages; no Event or season markup.
 - **`docs/robots.txt`** is written by hand. Every crawler is allowed, AI search and
   answer engines and model-training crawlers included; only `/maps/` (the offline map
   files) is closed. Decision 2026-10-09: allow training too, because the rules are free

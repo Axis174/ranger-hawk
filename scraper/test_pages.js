@@ -40,7 +40,7 @@ function ok(name, cond, detail) {
 const short = s => { s = String(s); return s.length > 140 ? s.slice(0, 137) + '...' : s; };
 
 /* ---------------------------------------------------------------- build twice */
-let counts, site, fishing, hunting, generated, unitGenerated, dirGenerated, builtDate, pageDates, built = {};
+let counts, site, fishing, hunting, generated, unitGenerated, dirGenerated, speciesGenerated, builtDate, pageDates, built = {};
 try {
   const first = B.build({ date: BUILD_DATE });
   counts = first.counts;
@@ -59,6 +59,7 @@ try {
   hunting = B.loadUnits(BUILD_DATE);
   unitGenerated = first.hunting;
   dirGenerated = first.directory;
+  speciesGenerated = first.species;
 } catch (e) {
   console.log('  FAIL the build did not run: ' + e.message);
   console.log('0 passed, 1 failed');
@@ -146,6 +147,14 @@ const dirItemsOf = id => DIRJ.items.filter(it => it.category === id).sort((a, b)
 const DIR_PAGES = C.DIRECTORY ? DIRJ.categories.filter(c => dirItemsOf(c.id).length >= DIR_MIN).map(c => ({ id: c.id, title: c.title,
   w: C.DIRECTORY.categories[c.id], items: dirItemsOf(c.id), path: C.DIRECTORY.path + C.DIRECTORY.categories[c.id].slug + '/' })) : [];
 const DIR_FILES = DIR_PAGES.map(p => fileOf(p.path));
+/* Species lists (SEO run, 2026-12-21), from the hunt-list rows: a species has a page when a hunt list names it
+   on at least one unit page, at /hunting/species/<slug>/, its units A to Z, in the hunt lists' species order. */
+const SI = C.HUNTING.speciesIndex;
+const unitSpecies = u => new Set(UNIT_ROWS.filter(r => r.boundary_id === u.id).map(r => r.species));
+const SPECIES_PAGES = SI ? hunting.species.map(sp => ({ sp, units: UNIT_PAGES.filter(u => unitSpecies(u).has(sp)).sort((a, b) => a.name.localeCompare(b.name, 'en-US')) }))
+  .filter(x => x.units.length).map(x => Object.assign(x, { w: SI.species[x.sp], path: '/hunting/species/' + SI.species[x.sp].slug + '/' })) : [];
+const SPECIES_FILES = SPECIES_PAGES.map(p => fileOf(p.path));
+const speciesFill = (t, p) => fill(t.split('{units}').join(String(p.units.length)).split('{noun}').join(p.w.noun));
 const DIR_CATLIST = '<section>\n<h2>' + (C.DIRECTORY ? esc(C.DIRECTORY.categoryList) : '') + '</h2>\n<ul class="links">\n' +
   DIR_PAGES.map(p => `<li><a href="${p.path}">${esc(p.title)}</a></li>`).join('\n') + '\n</ul>\n</section>';
 const DETAIL_FILES = FISH_FILES.concat(UNIT_FILES);
@@ -641,7 +650,7 @@ for (const p of ALL_PAGES) {
 
 /* ---------------------------- every internal link and file reference resolves */
 {
-  const pages = ['index.html', '404.html'].concat(STATIC.map(d => fileOf(d.c.path)), DETAIL_FILES, DIR_FILES);
+  const pages = ['index.html', '404.html'].concat(STATIC.map(d => fileOf(d.c.path)), DETAIL_FILES, DIR_FILES, SPECIES_FILES);
   const knownIds = new Set(R.waters.map(w => w.id).concat(R.community.members.map(m => 'community:' + m.id)));
   const bad = [];
   for (const f of pages) {
@@ -663,7 +672,7 @@ for (const p of ALL_PAGES) {
 {
   const x = read('sitemap.xml');
   const rows = [...x.matchAll(/<url><loc>([^<]+)<\/loc>(<lastmod>([^<]+)<\/lastmod>)?<\/url>/g)].map(m => ({ loc: m[1], lastmod: m[3] || null }));
-  const want = ['/'].concat(STATIC.map(d => d.c.path), INDEXES.map(i => i.path), generated.pages.map(p => p.path), unitGenerated.pages.map(p => p.path), DIR_PAGES.map(p => p.path)).map(p => SITE + p);
+  const want = ['/'].concat(STATIC.map(d => d.c.path), INDEXES.map(i => i.path), generated.pages.map(p => p.path), unitGenerated.pages.map(p => p.path), SPECIES_PAGES.map(p => p.path), DIR_PAGES.map(p => p.path)).map(p => SITE + p);
   ok('sitemap: lists exactly the built pages, home first', JSON.stringify(rows.map(r => r.loc)) === JSON.stringify(want), rows.map(r => r.loc).join(' '));
   ok('sitemap: a valid urlset', x.startsWith('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">') && x.trimEnd().endsWith('</urlset>') && (x.match(/<url>/g) || []).length === rows.length);
   ok('sitemap: every address carries a last-changed date, a real YYYY-MM-DD no later than the build date',
@@ -681,7 +690,7 @@ for (const p of ALL_PAGES) {
   ok('llms.txt: sections are Pages, Sources, Optional', JSON.stringify(heads) === JSON.stringify(['Pages', 'Sources', 'Optional']), heads.join(','));
   const pagesSec = (t.match(/## Pages\n\n([\s\S]*?)\n\n## Sources/) || [])[1] || '';
   const pageLines = pagesSec.split('\n');
-  ok('llms.txt: each page is "- [label](absolute url): its description"', pageLines.length === STATIC.length + INDEXES.length + DIR_PAGES.length && STATIC.every((d, i) => {
+  ok('llms.txt: each page is "- [label](absolute url): its description"', pageLines.length === STATIC.length + INDEXES.length + SPECIES_PAGES.length + DIR_PAGES.length && STATIC.every((d, i) => {
     const m = pageLines[i].match(/^- \[([^\]]+)\]\((https:\/\/[^)]+)\): (.+)$/);
     return !!m && m[2] === SITE + d.c.path && m[3] === DESC({ c: d.c });
   }), pagesSec);
@@ -692,8 +701,8 @@ for (const p of ALL_PAGES) {
     pageLines.filter(line => line.includes(SITE + '/hunting/units/')).length === 1 && !/\/hunting\/units\/[a-z0-9-]+\//.test(pagesSec));
   const indexLine = pageLines.find(line => line.startsWith('- [' + C.FISHING.waterIndex.label + '](')) || '', indexLineText = indexLine.slice(indexLine.indexOf('): ') + 3);
   ok('llms.txt: the description on the index line is 160 characters or fewer', indexLine !== '' && indexLineText.length <= 160, indexLineText.length);
-  ok('llms.txt: after the two A-to-Z lists, one line per directory category page, "- [h1](absolute url): its description", in page order',
-    JSON.stringify(pageLines.slice(STATIC.length + INDEXES.length)) === JSON.stringify(DIR_PAGES.map(p => '- [' + p.w.h1 + '](' + SITE + p.path + '): ' + p.w.description)), pagesSec);
+  ok('llms.txt: after the two A-to-Z lists, one line per species list, then one per directory category page, "- [h1](absolute url): its description", in page order',
+    JSON.stringify(pageLines.slice(STATIC.length + INDEXES.length)) === JSON.stringify(SPECIES_PAGES.map(p => '- [' + p.w.h1 + '](' + SITE + p.path + '): ' + speciesFill(SI.description, p)).concat(DIR_PAGES.map(p => '- [' + p.w.h1 + '](' + SITE + p.path + '): ' + p.w.description))), pagesSec);
   ok('llms.txt: Sources lists every source', C.SOURCES.every(s => t.includes('- [' + s.label + '](' + s.url + ')')));
   ok('llms.txt: Optional has the calendar feed', t.includes('## Optional\n\n- [Calendar feed (hunt.ics)](' + SITE + '/hunt.ics): every Utah hunting deadline as a calendar feed\n'));
   const links = [...t.matchAll(/\]\((https?:\/\/[^)]+)\)/g)].map(m => m[1]).filter(u => u.startsWith(SITE));
@@ -771,8 +780,11 @@ for (const p of ALL_PAGES) {
   try { B.checkCounts(counts); } catch (e) { fine = false; }
   ok('the build goes ahead on the data counts', fine);
   /* DIRECTORY.categoryLead alone also takes {listings} and {noun}, filled per category page (build_pages.js). */
-  const leadless = Object.assign({}, C, C.DIRECTORY ? { DIRECTORY: Object.assign({}, C.DIRECTORY, { categoryLead: '' }) } : {});
+  const leadless = Object.assign({}, C, C.DIRECTORY ? { DIRECTORY: Object.assign({}, C.DIRECTORY, { categoryLead: '' }) } : {},
+    SI ? { HUNTING: Object.assign({}, C.HUNTING, { speciesIndex: Object.assign({}, SI, { lead: '', description: '' }) }) } : {});
   ok('content.js uses only placeholders with a count or the configured hunt year', [...JSON.stringify(leadless).matchAll(/\{([A-Za-z_][A-Za-z0-9_]*)\}/g)].every(m => m[1] in counts || m[1] === 'hunt_year'));
+  ok('the species lead and description use only {units}, {noun} and the fields above', !SI || [...(SI.lead + SI.description).matchAll(/\{([A-Za-z_][A-Za-z0-9_]*)\}/g)]
+    .every(m => ['units', 'noun', 'hunt_year'].includes(m[1]) || m[1] in counts));
   ok('the directory category lead uses only {listings}, {noun} and the fields above', !C.DIRECTORY || [...C.DIRECTORY.categoryLead.matchAll(/\{([A-Za-z_][A-Za-z0-9_]*)\}/g)]
     .every(m => ['listings', 'noun', 'hunt_year'].includes(m[1]) || m[1] in counts));
 }
@@ -782,7 +794,7 @@ for (const p of ALL_PAGES) {
   const siteSrc = fs.readFileSync(path.join(DOCS, 'site.js'), 'utf8');
   ok('DISCLAIMER occurs verbatim in docs/site.js', siteSrc.includes(C.DISCLAIMER));
   ok('DISCLAIMER occurs verbatim in vMoney() output', site.money.includes(C.DISCLAIMER));
-  ok('every built page carries the DISCLAIMER verbatim (as HTML text)', ['index.html', '404.html'].concat(STATIC.map(d => fileOf(d.c.path)), DETAIL_FILES, DIR_FILES).every(f => read(f).includes(esc(C.DISCLAIMER))));
+  ok('every built page carries the DISCLAIMER verbatim (as HTML text)', ['index.html', '404.html'].concat(STATIC.map(d => fileOf(d.c.path)), DETAIL_FILES, DIR_FILES, SPECIES_FILES).every(f => read(f).includes(esc(C.DISCLAIMER))));
 }
 
 /* ------------------------------------------------------------- wording sweep */
@@ -794,7 +806,7 @@ for (const p of ALL_PAGES) {
   ['index.html', '404.html', 'sitemap.xml', 'llms.txt', 'manifest.webmanifest'].concat(STATIC.map(d => fileOf(d.c.path))).forEach(f => sources.push([f, read(f)]));
   FISH_FILES.forEach(f => sources.push([f, withoutQuotedRules(read(f))]));
   UNIT_FILES.forEach(f => sources.push([f, withoutUnitQuotes(read(f))]));
-  DIR_FILES.forEach(f => sources.push([f, read(f)]));
+  DIR_FILES.concat(SPECIES_FILES).forEach(f => sources.push([f, read(f)]));
   for (const { text, field, id } of RULE_FIELDS) {
     const words = [...text.matchAll(WORDS)].map(m => m[1]);
     if (!words.length) continue;
@@ -979,6 +991,56 @@ for (const p of ALL_PAGES) {
   ok('time-zone builds restore every current-date byte', Object.keys(built).every(f => fs.readFileSync(path.join(ROOT, f)).equals(built[f])));
 }
 
+/* ------------------------------------------------------- species lists (I2) */
+/* Expectations from the hunt-list rows (UNIT_ROWS) and content.js; never from the builder's output. */
+if (SI) {
+  const n = p => 'species ' + p.w.slug + ': ';
+  ok('species lists: the build writes exactly one list per species a hunt list names on a unit page, in the hunt lists\' order',
+    SPECIES_PAGES.length >= 5 && JSON.stringify(speciesGenerated.map(p => p.path)) === JSON.stringify(SPECIES_PAGES.map(p => p.path)), speciesGenerated.map(p => p.path).join(' '));
+  ok('species lists: every slug is a plain slug, used once', SPECIES_PAGES.every(p => /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(p.w.slug)) && new Set(SPECIES_PAGES.map(p => p.w.slug)).size === SPECIES_PAGES.length);
+  const hub = read('hunting/index.html');
+  ok('species lists: /hunting/ names every list once, after the A-to-Z link and before its own sections',
+    hub.includes('<p><a href="' + C.HUNTING.unitIndex.path + '">' + esc(C.HUNTING.unitIndex.label) + '</a></p>\n<section>\n<h2>' + esc(SI.list) + '</h2>\n<ul class="links">\n' +
+      SPECIES_PAGES.map(p => `<li><a href="${p.path}">${esc(p.w.h1)}</a></li>`).join('\n') + '\n</ul>\n</section>\n<section>\n<h2>' + esc(C.HUNTING.sections[0].h2) + '</h2>'));
+  for (const p of SPECIES_PAGES) {
+    const f = fileOf(p.path);
+    ok(n(p) + 'the file exists', exists(f));
+    if (!exists(f)) continue;
+    const html = read(f), url = SITE + p.path, title = speciesFill(p.w.title, p), desc = speciesFill(SI.description, p);
+    ok(n(p) + 'one <title>, the content title with the hunt year, 60 characters or fewer', (html.match(/<title>/g) || []).length === 1 && html.includes('<title>' + esc(title) + '</title>') && title.length <= 60 && title.includes(String(hunting.config.hunt_year)), title.length);
+    const d = metaContent(html, 'name', 'description');
+    ok(n(p) + 'one meta description, the content description, 155 characters or fewer', d.length === 1 && d[0] === desc && desc.length <= 155, d[0] && d[0].length);
+    ok(n(p) + 'canonical, og:url, og:title and og:description', linkHrefs(html, 'canonical').join('|') === url && metaContent(html, 'property', 'og:url').join('|') === url &&
+      metaContent(html, 'property', 'og:title')[0] === title && metaContent(html, 'property', 'og:description')[0] === desc);
+    ok(n(p) + 'one h1, then the lead filled with the count of its units', (html.match(/<h1>/g) || []).length === 1 && html.includes('<h1>' + esc(p.w.h1) + '</h1>\n<p class="lead">' + esc(speciesFill(SI.lead, p)) + '</p>\n'));
+    const units = '<section>\n<h2>' + esc(SI.unitsList) + '</h2>\n<ul class="links">\n' + p.units.map(u => `<li><a href="${u.path}">${esc(u.name)}</a></li>`).join('\n') + '\n</ul>\n</section>\n';
+    const others = '<section>\n<h2>' + esc(SI.others) + '</h2>\n<ul class="links">\n' + [`<li><a href="${C.HUNTING.unitIndex.path}">${esc(C.HUNTING.unitIndex.label)}</a></li>`]
+      .concat(SPECIES_PAGES.filter(o => o !== p).map(o => `<li><a href="${o.path}">${esc(o.w.h1)}</a></li>`)).join('\n') + '\n</ul>\n</section>\n';
+    ok(n(p) + 'lists exactly the unit pages whose hunt lists name the species, A to Z, then the other lists', html.includes(units + others));
+    const pulled = /\bpulled (\d{4}-\d{2}-\d{2})\b/.exec(hunting.HU._source || '');
+    ok(n(p) + 'Sources: the hunt boundary lists and their pull date, then the button', !!pulled && html.includes(`<section>\n<h2>Sources</h2>\n<p class="fine">Source: Utah DWR's ${hunting.config.hunt_year} hunt boundary lists, pulled ${esc(longDate(pulled[1]))}.</p>\n</section>\n<p class="cta"><a class="btn" href="../../../">Open Ranger Hawk</a></p>\n</div>\n</main>`));
+    const blocks = ldBlocks(html).map(b => JSON.parse(b)), crumbs = blocks.find(j => j['@type'] === 'BreadcrumbList'), list = blocks.find(j => j['@type'] === 'ItemList');
+    ok(n(p) + 'JSON-LD: BreadcrumbList Home, Hunting, this page; ItemList of the unit pages, nothing else', blocks.length === 2 && !!crumbs && !!list &&
+      JSON.stringify(crumbs.itemListElement.map(e => [e.position, e.name, e.item])) === JSON.stringify([[1, 'Home', SITE + '/'], [2, 'Hunting', SITE + C.HUNTING.path], [3, p.w.h1, url]]) &&
+      list.name === p.w.h1 && list.numberOfItems === p.units.length &&
+      JSON.stringify(list.itemListElement) === JSON.stringify(p.units.map((u, i) => ({ '@type': 'ListItem', position: i + 1, name: u.name, url: SITE + u.path }))));
+    ok(n(p) + 'no script src, styles three folders up, no noindex, no {placeholder}, every tag closed', !/<script[^>]*\bsrc=/.test(html) &&
+      html.includes('<link rel="stylesheet" href="../../../styles.css">\n<link rel="stylesheet" href="../../../page.css">') && !/noindex/.test(html) && !/\{[A-Za-z_][A-Za-z0-9_]*\}/.test(html) && balanced(html) === '', balanced(html));
+    ok(n(p) + 'no clock words (now, today, tomorrow)', !(plain(html).match(TEMPORAL) || []).length);
+  }
+  let stopped = '';
+  try { B.speciesPages({ species: ['Elk', 'Wolverine'] }, { pages: [{ species: ['Wolverine'], path: '/hunting/units/x/' }] }); } catch (e) { stopped = e instanceof B.BuildError ? e.message : ''; }
+  ok('species lists: a species the hunt lists name with no wording in content.js stops the build, naming it', /"Wolverine"/.test(stopped) && /speciesIndex/.test(stopped), stopped);
+  ok('species lists: a species no unit page names gets no list', B.speciesPages({ species: ['Elk', 'Moose'] }, { pages: [{ species: ['Elk'], path: '/hunting/units/x/' }] }).map(p => p.species).join() === 'Elk');
+  const spRoot = path.join(DOCS, 'hunting', 'species'), stale = fs.mkdtempSync(path.join(spRoot, 'seo-stale-'));
+  try {
+    fs.writeFileSync(path.join(stale, 'index.html'), 'stale generated page');
+    B.build({ date: BUILD_DATE });
+    ok('species prune: removes a stale list and its empty folder, keeps the current lists', !fs.existsSync(stale) && SPECIES_FILES.every(exists));
+  } finally { if (fs.existsSync(stale)) fs.rmSync(stale, { recursive: true }); }
+  ok('species prune: the build bytes are unchanged', Object.keys(built).every(f => fs.readFileSync(path.join(ROOT, f)).equals(built[f])));
+}
+
 /* ------------------------------------------- directory category pages (M2) */
 /* Expectations from directory.json and content.js; the drawing is the directory screen's own
    (site.directoryCats, the pieces dirStatic() draws, for one category). */
@@ -1003,6 +1065,9 @@ if (C.DIRECTORY) {
       (html.match(/<h1>/g) || []).length === 1 && html.includes('<h1>' + esc(p.w.h1) + '</h1>\n<p class="lead">' +
       esc(C.DIRECTORY.categoryLead.replace('{listings}', String(p.items.length)).replace('{noun}', p.w.noun)) + '</p>\n'));
     ok(n(p) + 'the body is exactly the directory screen\'s drawing of this category, once', !!cat && cat.html.includes('id="dir-' + p.id + '"') && html.split(cat.html).length === 2);
+    ok(n(p) + 'every note of its category in directory.json is on the page, with its link', (DIRJ.categories.find(c => c.id === p.id).notes || []).every(x => html.includes(esc(x.text)) && (!x.url || html.includes('href="' + esc(x.url) + '"'))));
+    if (p.id === 'agency_lodging') ok(n(p) + 'the description names where the listings link, and every listing links there',
+      /Recreation\.gov or Utah State Parks/.test(p.w.description) && p.items.every(it => /^https:\/\/(www\.)?(recreation\.gov|stateparks\.utah\.gov)\//.test(it.url)), p.items.filter(it => !/^https:\/\/(www\.)?(recreation\.gov|stateparks\.utah\.gov)\//.test(it.url)).map(it => it.url).join(' '));
     ok(n(p) + 'the screen\'s own claims are on the page: every listing free, none paid, not an endorsement',
       html.includes('Every listing is free: none is paid, and a listing is not an endorsement.') && html.includes('Nothing here is legal advice.'));
     ok(n(p) + 'links every listing in its category and no listing of another category',
@@ -1029,7 +1094,7 @@ if (C.DIRECTORY) {
   ok('directory: an ItemList of every listing, name and own link, in page order', !!dirList && dirList.numberOfItems === DIRJ.items.length &&
     JSON.stringify(dirList.itemListElement.map(e => [e.position, e.name, e.url])) === JSON.stringify(shown.map((it, i) => [i + 1, it.name, it.url])));
   ok('directory: the order of the ItemList is the order of the listings on the page', shown.every((it, i) => i === 0 || dirHtml.indexOf('data-dirout="' + shown[i - 1].id + '"') < dirHtml.indexOf('data-dirout="' + it.id + '"')));
-  ok('directory: no address, phone, place or business markup', !/"(address|telephone|geo|LocalBusiness|priceRange)"/.test(ldBlocks(dirHtml).join('\n')));
+  ok('directory: no address, phone, place, business, rating, review or social profile markup', !/"(address|telephone|geo|LocalBusiness|priceRange|aggregateRating|review|sameAs)"/.test(ldBlocks(dirHtml).join('\n')));
 
   /* directoryPages(), on made-up input: a small category gets no page; a category the wording file does not name stops the build. */
   const fake = (id, k) => ({ id, title: 'T', html: '', items: Array.from({ length: k }, (_, i) => ({ id: id + '-' + i, name: 'N' + i, url: 'https://e.example/' + i })) });
@@ -1085,7 +1150,7 @@ if (C.DIRECTORY) {
     FISH_PAGES.every(p => fishList[0].includes(`<li><a href="${p.path}">${esc(p.entry.name)}</a> &mdash; ${esc(countyLine(countyNames(p.entry)))}</li>`)) &&
     POINTERS.every(x => x.target && fishList[0].some(li => li.startsWith(`<li><a href="${x.target.path}">${esc(x.w.name)}</a> &mdash; ${esc(countyLine(countyNames(x.w)))} &mdash; see ${esc(x.target.entry.name)}`))));
   ok('hub lists: each list is the last section, and the page still ends with its button', [hunt, fish].every(h => cta.test(h) && /<\/ul>\n<\/section>\n<p class="cta">/.test(h) && h.lastIndexOf('A to Z</h2>') > h.lastIndexOf('<h2>Sources</h2>')));
-  ok('hub lists: no other page carries one', STATIC.filter(d => d.key !== 'hunting' && d.key !== 'fishing').map(d => fileOf(d.c.path)).concat(DETAIL_FILES, DIR_FILES, ['index.html', '404.html'])
+  ok('hub lists: no other page carries one', STATIC.filter(d => d.key !== 'hunting' && d.key !== 'fishing').map(d => fileOf(d.c.path)).concat(DETAIL_FILES, DIR_FILES, SPECIES_FILES, ['index.html', '404.html'])
     .every(f => !/<h2>(?:Hunt units|Waters), A to Z<\/h2>/.test(read(f))));
 
   /* the footer of every page, and the list on the home page */
@@ -1099,6 +1164,7 @@ if (C.DIRECTORY) {
   const footPages = STATIC.map(d => ({ f: fileOf(d.c.path), url: SITE + d.c.path, current: SITE + d.c.path }))
     .concat(DETAIL_FILES.map(f => { const url = SITE + '/' + f.replace(/index\.html$/, ''); return { f, url, current: /^(?:fishing\/waters|hunting\/units)\/index\.html$/.test(f) ? url : SITE + hubOf(f) }; }),
       DIR_FILES.map(f => ({ f, url: SITE + '/' + f.replace(/index\.html$/, ''), current: SITE + C.DIRECTORY.path })),
+      SPECIES_FILES.map(f => ({ f, url: SITE + '/' + f.replace(/index\.html$/, ''), current: SITE + C.HUNTING.path })),
       [{ f: '404.html', url: SITE + '/404.html', current: null }]);
   const badFoot = [], badCurrent = [];
   for (const p of footPages) {
@@ -1138,7 +1204,7 @@ if (C.DIRECTORY) {
     UNIT_PAGES.every(p => ![...read(fileOf(p.path)).matchAll(/href="([^"]+)"/g)].some(m => /\/fishing\/(?:waters|community)\/[a-z0-9-]+\//.test(m[1]))));
 
   /* steps from home, following the links in each page's own HTML */
-  const addresses = ['/'].concat(STATIC.map(d => d.c.path), INDEXES.map(i => i.path), FISH_PAGES.map(p => p.path), UNIT_PAGES.map(p => p.path), DIR_PAGES.map(p => p.path));
+  const addresses = ['/'].concat(STATIC.map(d => d.c.path), INDEXES.map(i => i.path), FISH_PAGES.map(p => p.path), UNIT_PAGES.map(p => p.path), SPECIES_PAGES.map(p => p.path), DIR_PAGES.map(p => p.path));
   const known = new Set(addresses), out = new Map(), into = new Map(addresses.map(a => [a, new Set()]));
   for (const a of addresses) {
     const to = new Set();
@@ -1155,6 +1221,8 @@ if (C.DIRECTORY) {
   ok('steps from home: every unit, water and community page is two steps from home', far.length === 0, far.slice(0, 5).join(', '));
   ok('steps from home: the hubs and both A-to-Z lists are one step from home and linked from every other page',
     STATIC.map(d => d.c.path).concat(INDEXES.map(i => i.path)).every(a => steps.get(a) === 1 && into.get(a).size === addresses.length - 1));
+  ok('steps from home: every species list is two steps from home, linked from /hunting/ and from every other species list',
+    SPECIES_PAGES.length >= 5 && SPECIES_PAGES.every(p => steps.get(p.path) === 2 && into.get(p.path).has(C.HUNTING.path) && SPECIES_PAGES.every(o => o === p || into.get(p.path).has(o.path))));
   ok('steps from home: every directory category page is two steps from home, linked from /directory/ and from every other category page',
     DIR_PAGES.length >= 5 && DIR_PAGES.every(p => steps.get(p.path) === 2 && into.get(p.path).has(C.DIRECTORY.path) && DIR_PAGES.every(o => o === p || into.get(p.path).has(o.path))));
   ok('steps from home: a unit page is linked from at least two pages, a water or community page from at least three',
