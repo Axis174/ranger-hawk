@@ -753,6 +753,18 @@ the app says.
   load the renderer for the builder; `scraper/compare_unit_sheets.js <saved-main-dir>`
   separately checks all eligible sheets in app mode at two clocks against saved main
   sources, without a nightly-changing hash fixture.
+- **A page for every directory category (since the SEO run, 2026-12-21)**:
+  `docs/directory/<slug>/` for each category in `docs/data/ut/directory.json` with at least
+  three listings (`MIN_LISTINGS` in `build_pages.js`); a smaller category stays on
+  `/directory/` only. The body is the directory screen's own drawing of that one category
+  (`dirIntro`, `dirSection`, `dirListed`, `DIR_FINE` from `docs/directory.js`), so no app file
+  changes and the version does not move. The slug, h1, title and description of each live in
+  `content.js` (`DIRECTORY.categories`); a category with listings and no entry there stops the
+  build, so a new category in directory.json needs its wording in the same change. Each page and
+  `/directory/` carry an `ItemList` of the listings' names and own links, nothing else (no
+  `LocalBusiness`: the listings carry no address, by rule). `/directory/` ends with the list of
+  category pages; each category page ends with the others. The pages are in the sitemap and
+  llms.txt, and outside the service worker's SHELL, like the water and unit pages.
 - **`docs/robots.txt`** is written by hand. Every crawler is allowed, AI search and
   answer engines and model-training crawlers included; only `/maps/` (the offline map
   files) is closed. Decision 2026-10-09: allow training too, because the rules are free

@@ -10,7 +10,8 @@
           docs/app.js + finder.js + units.js (after state.js), the app's unit sheets
    Writes docs/hunting/index.html, docs/fishing/index.html, docs/privacy/index.html,
           docs/how-ranger-hawk-makes-money/index.html, docs/404.html, docs/sitemap.xml,
-          docs/llms.txt (and docs/about/index.html if content.js ever exports ABOUT)
+          docs/llms.txt (and docs/about/index.html if content.js ever exports ABOUT),
+          docs/directory/index.html and one docs/directory/<slug>/index.html per category (directoryPages)
           docs/data/ut/page_dates.json, only on a plain run with no --date (the daily refresh)
    Edits  two marked regions of docs/index.html (seo, shell) and three keys of
           docs/manifest.webmanifest (description, lang, categories).
@@ -301,13 +302,40 @@ function loadSite() {
   const privacy = vm.runInContext('vPrivacy()', box), money = vm.runInContext('vMoney()', box);
   if (typeof privacy !== 'string' || typeof money !== 'string' || !privacy.length || !money.length) throw new BuildError('vPrivacy() or vMoney() returned nothing');
   /* The Directory page is drawn by the screen's own code from the hand-kept listings file. */
-  let directory = '';
+  let directory = '', directoryCats = [];
   if (C.DIRECTORY) {
     const dir = readJson('directory.json');
     directory = vm.runInContext('dirStatic(' + JSON.stringify(dir) + ')', box);
     if (typeof directory !== 'string' || directory.indexOf('class="row"') < 0) throw new BuildError('dirStatic() drew no listings from docs/data/ut/directory.json');
+    /* Each category's own page: the same pieces dirStatic() draws (intro, the category's section,
+       the get-listed line, the fine print), for that one category, and its listings in the
+       screen's own order (dirSort), names and links only. Categories keep the file's order. */
+    directoryCats = JSON.parse(vm.runInContext(`(j => { const d = dirValid(j); return JSON.stringify(d.categories.map(c => {
+      const items = d.items.filter(it => it.category === c.id);
+      return { id: c.id, title: c.title, items: dirSort(items).map(it => ({ id: it.id, name: it.name, url: it.url })),
+        html: dirIntro(d) + dirSection(c, items) + dirListed() + DIR_FINE };
+    })); })(` + JSON.stringify(dir) + ')', box));
   }
-  return { privacy, money, directory };
+  return { privacy, money, directory, directoryCats };
+}
+
+/* A directory category gets a page of its own at /directory/<slug>/ once it has this many listings;
+   one with fewer stays on /directory/ only, so no page is a near-empty list. */
+const MIN_LISTINGS = 3;
+function directoryPages(site) {
+  if (!C.DIRECTORY) return [];
+  const words = C.DIRECTORY.categories || {}, slugs = new Set(), pages = [];
+  for (const c of site.directoryCats) {
+    if (c.items.length < MIN_LISTINGS) continue;
+    const w = Object.prototype.hasOwnProperty.call(words, c.id) ? words[c.id] : null;
+    if (!w) throw new BuildError(`docs/data/ut/directory.json has the category "${c.id}" with ${c.items.length} listings, and scraper/pages/content.js (DIRECTORY.categories) has no page wording for it. Add its slug, noun, h1, title and description there.`);
+    if (!['slug', 'noun', 'h1', 'title', 'description'].every(k => typeof w[k] === 'string' && w[k].trim()))
+      throw new BuildError(`content.js DIRECTORY.categories.${c.id} needs a slug, noun, h1, title and description`);
+    if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(w.slug) || slugs.has(w.slug)) throw new BuildError('invalid or duplicate directory category slug: ' + w.slug);
+    slugs.add(w.slug);
+    pages.push({ id: c.id, title: c.title, words: w, items: c.items, html: c.html, path: C.DIRECTORY.path + w.slug + '/' });
+  }
+  return pages;
 }
 
 /* ------------------------------------------------------------------- pages --- */
@@ -383,6 +411,7 @@ function build(options = {}) {
   const fishing = loadFishing(options.date === undefined ? new Date() : options.date);
   const waterDefs = fishingPages(fishing);
   const unitDefs = unitPages(hunting);
+  const dirDefs = directoryPages(site);
   const indexes = [
     { key: 'fishing', hub: C.FISHING, c: C.FISHING.waterIndex, label: 'Every water', items: waterDefs.index },
     { key: 'hunting', hub: C.HUNTING, c: C.HUNTING.unitIndex, label: 'Every hunt unit', items: unitDefs.index },
@@ -452,6 +481,12 @@ ${items.join('\n')}
   const crumb = (d, url) => ({ '@context': 'https://schema.org', '@type': 'BreadcrumbList', itemListElement: [
     { '@type': 'ListItem', position: 1, name: 'Home', item: SITE + '/' },
     { '@type': 'ListItem', position: 2, name: d.label, item: url }] });
+  /* The directory's listings as structured data: each listing's name and its own link, in the
+     page's order, and nothing else (no address, no LocalBusiness: the listings carry none). */
+  const itemList = (name, items) => ({ '@context': 'https://schema.org', '@type': 'ItemList', name, numberOfItems: items.length,
+    itemListElement: items.map((it, i) => ({ '@type': 'ListItem', position: i + 1, name: it.name, url: it.url })) });
+  const dirShown = site.directoryCats.filter(c => c.items.length);
+  const dirLinks = dirDefs.map(p => `<li><a href="${esc(p.path)}">${esc(p.title)}</a></li>`);
 
   /* ---- hunting, fishing (and about, if there is one) and the two embedded screens */
   for (const d of defs) {
@@ -483,10 +518,13 @@ ${C.SOURCES.map(s => `<li><a href="${esc(s.url)}" rel="noopener">${esc(s.label)}
 ${index ? hubList(d.key) + '\n' : ''}<p class="cta"><a class="btn" href="../">Open Ranger Hawk</a></p>
 </div>`;
     } else {
+      /* The directory page also names each category page, and lists its listings as structured data. */
+      const isDir = d.key === 'directory';
+      if (isDir) ld.push(itemList(d.h1, dirShown.flatMap(c => c.items)));
       main = `<div class="wrap page embed">
 <h1>${esc(d.h1)}</h1>
 ${site[d.embed]}
-</div>`;
+${isDir && dirLinks.length ? linkList(C.DIRECTORY.categoryList, dirLinks) + '\n' : ''}</div>`;
     }
     out[fileOf(d.c.path)] = doc(staticHead({ title: d.c.title || '', description: d.c.description || fill(d.c.lead || ''), canonical: url, ld }, rel), rel, main, d.key);
   }
@@ -575,6 +613,28 @@ ${sheet}
       ld: [indexCrumbs(indexes[1], p)] }, rel), rel, main, 'hunting');
   }
 
+  /* ---- one page per directory category (see directoryPages): the screen's own drawing of that
+     category, then the other categories and the whole directory. Footer marks the directory. */
+  for (const p of dirDefs) {
+    const rel = '../../', url = SITE + p.path;
+    const lead = fill(C.DIRECTORY.categoryLead.split('{listings}').join(String(p.items.length)).split('{noun}').join(p.words.noun));
+    const more = [`<li><a href="${esc(C.DIRECTORY.path)}">${esc(C.DIRECTORY.wholeDirectory)}</a></li>`]
+      .concat(dirDefs.filter(o => o !== p).map(o => `<li><a href="${esc(o.path)}">${esc(o.title)}</a></li>`));
+    const crumbs = { '@context': 'https://schema.org', '@type': 'BreadcrumbList', itemListElement: [
+      { '@type': 'ListItem', position: 1, name: 'Home', item: SITE + '/' },
+      { '@type': 'ListItem', position: 2, name: 'Outdoor directory', item: SITE + C.DIRECTORY.path },
+      { '@type': 'ListItem', position: 3, name: p.words.h1, item: url }] };
+    const main = `<div class="wrap page embed">
+<h1>${esc(p.words.h1)}</h1>
+<p class="lead">${esc(lead)}</p>
+${p.html}
+${linkList(C.DIRECTORY.moreList, more)}
+<p class="cta"><a class="btn" href="${rel}">Open Ranger Hawk</a></p>
+</div>`;
+    out[fileOf(p.path)] = doc(staticHead({ title: p.words.title, description: p.words.description, canonical: url,
+      ld: [crumbs, itemList(p.words.h1, p.items)] }, rel), rel, main, 'directory');
+  }
+
   /* ---- every guidebook entry and community member, including pointers and
      inactive notice-only waters. Letter headings keep the long list readable. */
   for (const index of indexes) {
@@ -623,7 +683,7 @@ ${C.DISCLAIMER}
 ## Pages
 
 ${defs.map(d => `- [${d.label}](${SITE}${d.c.path}): ${desc(d)}`).join('\n')}
-${indexes.map(i => `- [${i.c.label}](${SITE}${i.c.path}): ${fill(i.c.description)}`).join('\n')}
+${indexes.map(i => `- [${i.c.label}](${SITE}${i.c.path}): ${fill(i.c.description)}`).join('\n')}${dirDefs.map(p => `\n- [${p.words.h1}](${SITE}${p.path}): ${p.words.description}`).join('')}
 
 ## Sources
 
@@ -687,7 +747,7 @@ ${links.map(l => `<li><a href="${l.href}">${esc(l.label)}</a></li>`).join('\n')}
      It comes after every page is in out, the home page included, because it hashes them. */
   let pageDates;
   {
-    const entries = ['/'].concat(defs.map(d => d.c.path), indexes.map(i => i.c.path), waterDefs.pages.map(p => p.path), unitDefs.pages.map(p => p.path));
+    const entries = ['/'].concat(defs.map(d => d.c.path), indexes.map(i => i.c.path), waterDefs.pages.map(p => p.path), unitDefs.pages.map(p => p.path), dirDefs.map(p => p.path));
     const stamps = [`<p>Sources last checked ${human}.</p>`, `as of noon, ${asOf}`, `as of noon, ${longDate(hunting.date)}`];
     const sha = text => crypto.createHash('sha256').update(stamps.reduce((t, stamp) => t.split(stamp).join('(date)'), text)).digest('hex').slice(0, 16);
     const prior = readPageDates(), today = fishing.date;
@@ -736,11 +796,22 @@ ${entries.map(e => `${JSON.stringify(e)}: ${JSON.stringify(pageDates[e])}`).join
       if (!fs.readdirSync(path.dirname(f)).length) fs.rmdirSync(path.dirname(f));
     }
   }
+  /* A category page whose slug changed or whose category went below MIN_LISTINGS goes too. Only
+     index.html in a subfolder of docs/directory/ is removed; any other file is left. */
+  const dirRoot = path.join(DOCS, 'directory');
+  if (fs.existsSync(dirRoot)) for (const dir of fs.readdirSync(dirRoot, { withFileTypes: true })) {
+    if (!dir.isDirectory()) continue;
+    const f = path.join(dirRoot, dir.name, 'index.html');
+    if (!Object.prototype.hasOwnProperty.call(out, f) && fs.existsSync(f)) {
+      fs.unlinkSync(f);
+      if (!fs.readdirSync(path.dirname(f)).length) fs.rmdirSync(path.dirname(f));
+    }
+  }
   for (const f of Object.keys(out)) {
     fs.mkdirSync(path.dirname(f), { recursive: true });
     fs.writeFileSync(f, out[f].endsWith('\n') || f.endsWith('.webmanifest') ? out[f] : out[f] + '\n');
   }
-  return { counts, iso, date: fishing.date, fishing: waterDefs, hunting: unitDefs, pageDates, files: Object.keys(out).map(f => path.relative(ROOT, f)).sort() };
+  return { counts, iso, date: fishing.date, fishing: waterDefs, hunting: unitDefs, directory: dirDefs, pageDates, files: Object.keys(out).map(f => path.relative(ROOT, f)).sort() };
 }
 
 function replaceRegion(html, start, end, inner) {
@@ -749,7 +820,7 @@ function replaceRegion(html, start, end, inner) {
   return html.slice(0, a + start.length) + '\n' + inner + '\n' + html.slice(b);
 }
 
-module.exports = { build, readPageDates, loadSite, loadFishing, fishingPages, loadUnits, unitPages, utahDate, denverNoon, computeCounts, checkCounts, refreshDate, humanDate, BuildError };
+module.exports = { build, readPageDates, loadSite, loadFishing, fishingPages, loadUnits, unitPages, directoryPages, MIN_LISTINGS, utahDate, denverNoon, computeCounts, checkCounts, refreshDate, humanDate, BuildError };
 
 if (require.main === module) {
   try {

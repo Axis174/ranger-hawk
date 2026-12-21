@@ -136,6 +136,46 @@ const DIRECTORY = {
   path: '/directory/',
   title: 'Utah outdoor directory: outfitters, guides, processors, cabins | Ranger Hawk',
   description: 'Utah outfitters, fishing guides, game processors, taxidermists, cabins, lodges, rentals, pack trips and shooting ranges, listed free.',
+  /* One page per category (SEO run, 2026-12-21; BACKLOG M2), at /directory/<slug>/, drawn by the
+     directory screen's own code (docs/directory.js). Keyed by the category id in directory.json.
+     A category with listings and no entry here stops the build; a category with fewer than
+     MIN_LISTINGS listings stays on /directory/ only. Each description names the category and
+     says how it is listed, and says nothing about a rule: the agency notes appear on the page in
+     the agency's own words. "Listed free" and "not an endorsement" are the directory screen's own
+     claims (dirIntro); if a paid listing ever appears, these lines change with it (CLAUDE.md, Money). */
+  categoryList: 'Each category on its own page',
+  moreList: 'More of the directory',
+  wholeDirectory: 'The whole directory',
+  categoryLead: '{listings} {noun} in the Ranger Hawk outdoor directory, A to Z by name.',
+  categories: {
+    outfitter: { slug: 'hunting-outfitters', noun: 'hunting outfitters and guides',
+      h1: 'Utah hunting outfitters and guides', title: 'Utah hunting outfitters and guides | Ranger Hawk',
+      description: 'Utah hunting outfitters and guides for elk, deer, bear, lion and more, listed free and linked to their own sites. A listing is not an endorsement.' },
+    fishing_guide: { slug: 'fishing-guides', noun: 'fishing guides and fly shops',
+      h1: 'Utah fishing guides', title: 'Utah fishing guides and fly shops | Ranger Hawk',
+      description: 'Utah fishing guides and fly shops on the Provo, the Green, the Weber and more, listed free and linked to their own sites. Not an endorsement.' },
+    packer: { slug: 'pack-trips', noun: 'listings for pack trips, drop camps and stock',
+      h1: 'Utah pack trips, drop camps and stock', title: 'Utah pack trips and drop camps | Ranger Hawk',
+      description: 'Horse and mule pack trips, drop camps and stock in Utah, listed free and linked to their own sites. A listing is not an endorsement.' },
+    processor: { slug: 'game-processors', noun: 'wild game processors',
+      h1: 'Utah wild game processors', title: 'Utah wild game processors | Ranger Hawk',
+      description: 'Utah wild game processors for deer, elk and more, listed free and linked to their own sites, with Utah DWR’s notes for hunters in its own words.' },
+    taxidermist: { slug: 'taxidermists', noun: 'taxidermists',
+      h1: 'Utah taxidermists', title: 'Utah taxidermists | Ranger Hawk',
+      description: 'Utah taxidermists for shoulder mounts, European mounts and more, listed free and linked to their own sites. A listing is not an endorsement.' },
+    agency_lodging: { slug: 'public-cabins', noun: 'public cabins, yurts and guard stations',
+      h1: 'Utah public cabins, yurts and guard stations', title: 'Utah public cabins, yurts and guard stations | Ranger Hawk',
+      description: 'Cabins, yurts and guard stations that public agencies rent in Utah, listed free, each linked to the agency’s own page.' },
+    lodge: { slug: 'lodges-and-cabins', noun: 'lodges, guest ranches and cabin resorts',
+      h1: 'Utah lodges, guest ranches and cabins', title: 'Utah lodges, guest ranches and cabins | Ranger Hawk',
+      description: 'Utah lodges, guest ranches and cabin resorts, listed free and linked to their own websites. A listing is not an endorsement.' },
+    gear_rental: { slug: 'gear-rentals', noun: 'gear rentals',
+      h1: 'Utah boat, UTV and ATV rentals', title: 'Utah boat, UTV and ATV rentals | Ranger Hawk',
+      description: 'Utah boat, pontoon, kayak, UTV and ATV rentals, listed free and linked to their own sites. A listing is not an endorsement.' },
+    shooting_range: { slug: 'shooting-ranges', noun: 'shooting ranges',
+      h1: 'Utah shooting ranges', title: 'Utah shooting ranges | Ranger Hawk',
+      description: 'Utah public shooting ranges, including the ones Utah DWR runs, listed free and linked to each range’s own page.' },
+  },
 };
 
 const NOT_FOUND = {
