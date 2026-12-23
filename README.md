@@ -56,18 +56,38 @@ mark's floor and it reads soft there; that is the locked mark, not a fault).
 lockup and one line on the dark ground, generated as the og family by `export.py`
 (`python3 export.py --og-only` writes only that family and touches no other export).
 
-Where the mark goes on the site, decided 2026-10-09: the header is charcoal in both
-colour schemes, so the light lockup is the only one used and `theme-color` stays
-`#2C2C2C`; the lockup appears on Today (which serves both sides) and on the website
+Where the mark goes on the site, decided 2026-10-09: the header is dark in every mode
+(basalt `#0D0F0B` since v60), so the light lockup is the only one used and `theme-color`
+is `#0D0F0B`; the lockup appears on Today (which serves both sides) and on the website
 pages, so there is no hunt/water swap by tab. No seals and no pattern on the site
 until the directory exists; the Maps layered head is held (strategy section 11).
 
-Colours are charcoal `#2C2C2C`, orange `#E98728` and brand blue `#1D95CA`. Links and
-buttons use a darker blue, `#15709A`, because the brand blue is too light to read as
-small text on white. The brand type is Zilla Slab for headings and the wordmark,
-Public Sans for reading text and IBM Plex Mono for data; the app loads all three
-from `docs/fonts/` (`docs/styles.css`). The 2016 site files stay in
-`~/Documents/Hunt-2026/rangerhawk-2016/` for history.
+**The app's look (v60, Pete's pick on 2026-12-22).** Dark and photo-led: the country fills
+Today's first screen (the place band, below) with the day's headline on it in a tall
+condensed face, and the figures read big and plain under it.
+- Colours: basalt ground `#121510`, panels `#191D16`, bone type `#EDE8DB`, sage `#929889`
+  for quiet text. Map lichen `#C9D443` marks three things only: Today's main button, Today's
+  first figure and the active tab (`scraper/test_site.js` checks that no other rule uses it).
+  Orange `#E98728` stays in the hawk's eye; amber `#E3A73F` is for warnings and the badge.
+  Every quiet colour is at least 4.5:1 on the panels.
+- Type: Big Shoulders Display (700 and 800) for headlines, titles and big figures; Hanken
+  Grotesk (400 to 700) for reading and for labels, in sentence case; IBM Plex Mono only in
+  tables. All three are SIL OFL and served from `docs/fonts/` (see `NOTICE.md` there).
+- Shapes: square panels with a hairline on top, no shadows, no frosted glass, no tracked mono
+  capitals over blocks. A screen's one main button is solid bone; the rest are outlines.
+- Tabs: five solid glyphs drawn for this app (`TABS` and `MENU_GLYPH` in `app.js`): a sunrise
+  cut with the hawk's eye slit (Today), the mountain with the slit (Map), the fish with the
+  slit (Fish), a mule deer track with its dewclaws (Hunt) and the hawk's three trailing
+  streaks (Menu).
+- Light reading mode: Map, Fish and Hunt, with the sheets they open, can read light for
+  bright sun. Until the hunter chooses it follows the phone; the sun button in the header
+  sets it either way, kept on the phone in `ha.read`. Today and the Menu screens stay dark;
+  the header and the tab bar are dark in both modes. The website pages run no script, so they
+  follow the phone; `page.css` repeats the light tokens and a test keeps the two copies equal.
+- The working name of this direction in the design round is not used anywhere on the site.
+
+Before v60 the site used charcoal `#2C2C2C`, brand blue `#1D95CA` and Zilla Slab with Public
+Sans. The 2016 site files stay in `~/Documents/Hunt-2026/rangerhawk-2016/` for history.
 
 ## Moving this to another GitHub account
 

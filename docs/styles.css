@@ -374,7 +374,8 @@ div.fact{cursor:default}
   .t-lists{gap:0 40px}
   nav.tabs{left:50%;right:auto;transform:translateX(-50%);top:env(safe-area-inset-top,0px);bottom:auto;height:var(--hdrh);
     grid-auto-flow:column;grid-auto-columns:auto;background:transparent;border:0;padding:0}
-  nav.tabs button{padding:0 14px;height:var(--hdrh);grid-auto-flow:column;gap:7px;align-items:center;color:var(--chrome-quiet)}
+  nav.tabs button{padding:0 14px;height:var(--hdrh);grid-auto-flow:column;gap:11px;align-items:center;color:var(--chrome-quiet)}
+  nav.tabs .badge{right:-10px;top:-9px}
   nav.tabs button svg{width:18px;height:18px}
   .mapwrap{bottom:0}
 }
