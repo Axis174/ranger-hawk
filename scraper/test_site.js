@@ -579,6 +579,10 @@ async function run() {
       ok('read mode: a new phone reads dark on Map even with the phone in light mode; the button turns it light, ha.read keeps it, Today stays dark with no button, Fish reads light',
         fresh === 'dark,false,false' && on === 'light,false,true' && kept === 'light' && today === 'dark,true,false' && fish === 'light,false,true',
         [fresh, on, kept, today, fish].join(' | '));
+      const saved = { 'ha.read': 'light' }, back = runMode({ getItem: k => (k in saved ? saved[k] : null), setItem: (k, v) => { saved[k] = String(v); } });
+      back.box.tab = 'seasons'; back.R.applyReadMode(); const hunt = back.look();
+      back.box.tab = 'today'; back.R.applyReadMode(); const backToday = back.look();
+      ok('read mode: a phone that saved the light mode opens Hunt light, and Today still dark', hunt === 'light,false,true' && backToday === 'dark,true,false', [hunt, backToday].join(' | '));
       const deny = () => { throw new Error('blocked'); };
       const pm = runMode({ getItem: deny, setItem: deny });
       pm.R.applyReadMode(); const pm0 = pm.look();
