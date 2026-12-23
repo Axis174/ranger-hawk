@@ -147,6 +147,8 @@ nav.tabs button>span{display:inline-flex}
 .stat{background:var(--surface);padding:8px 10px;display:flex;flex-direction:column;justify-content:space-between}
 .stat .k{font:600 11.5px/1.25 var(--text);color:var(--muted)}
 .stat .v{font:800 24px/1 var(--disp);color:var(--ink);letter-spacing:.01em;margin-top:3px}
+/* a figure set small in the markup (a time, a name, odds) reads in the text face */
+.stat .v[style*="font-size"]{font-family:var(--text);font-weight:600;line-height:1.25;letter-spacing:0}
 dl.f{margin:0;padding:14px 16px 0;display:grid;gap:12px}
 dl.f dt{font:700 12px/1.3 var(--text);color:var(--muted);margin-bottom:3px}
 dl.f dd{margin:0;font-size:14px;line-height:1.55;word-break:break-word;color:var(--body)}
@@ -212,8 +214,10 @@ table.odds tr.me td{background:var(--sunk);font-weight:700;color:var(--ink)}
 .camgrid span{position:absolute;left:0;right:0;bottom:0;font:10px "IBM Plex Mono",monospace;color:#fff;background:rgba(0,0,0,.6);padding:1px 4px;text-align:left}
 .camgrid i{position:absolute;top:4px;right:4px;width:11px;height:11px;border-radius:6px;border:1.5px solid #fff}
 .camtags{display:grid;grid-template-columns:1fr 1fr;gap:6px;padding:4px 16px 0}
-.camtags button{border:1.5px solid var(--c);background:none;color:var(--ink);border-radius:2px;padding:10px 6px;font-size:13px;font-weight:600;cursor:pointer}
-.camtags button[aria-pressed="true"]{background:var(--c);color:#fff}
+/* each tag keeps its colour as a bar on the left, so the dark ones (bear, moose) still show on the
+   dark panel; the pressed tag is the ink button every other choice uses */
+.camtags button{border:1px solid var(--line);border-left:6px solid var(--c);background:none;color:var(--ink);border-radius:2px;padding:10px 6px;font-size:13px;font-weight:600;cursor:pointer}
+.camtags button[aria-pressed="true"]{background:var(--press);border-color:var(--press);border-left-color:var(--c);color:var(--on-press)}
 .camform{display:grid;gap:10px;padding:6px 16px 0}
 .camform label{display:grid;gap:4px;font-size:12.5px;color:var(--muted);font-weight:600}
 .camform input,.camform select{font:inherit;font-size:16px;padding:10px;border:1px solid var(--line);border-radius:2px;background:var(--field);color:var(--ink)}
@@ -275,6 +279,8 @@ details.fgroup .warnbox{margin:0 12px 10px}
 .lead-list a{display:block;color:var(--ink);padding:3px 0}
 #open-now{scroll-margin-top:calc(env(safe-area-inset-top,0px) + var(--hdrh) + 10px)}
 .t-trip .btn{background:transparent;color:var(--ink);border-color:rgba(237,232,219,.45)}
+/* an overdue trip: "Text: I'm OK, running late" is the one solid button, in the warning amber */
+.t-open.od .t-trip .btn:not(.ghost){background:var(--warn);border-color:var(--warn);color:var(--on-warn)}
 /* facts: the figure leads, big, on the left; the first figure is the one lichen number */
 .t-facts{background:transparent;border-top:0}
 .fact{display:grid;grid-template-columns:max-content minmax(0,1fr);grid-template-areas:"v k" "v s" "w w";gap:2px 14px;align-items:center;
@@ -287,7 +293,7 @@ div.fact{cursor:default}
 .fact .k i{font-style:normal;color:var(--muted)}
 .fact .v{grid-area:v;font:800 44px/.9 var(--disp);color:var(--ink);text-align:left;white-space:nowrap;min-width:56px}
 .t-facts .fact:first-child .v{color:var(--lichen)}
-.fact .v small{font:700 13px/1 var(--disp);letter-spacing:.08em;color:var(--muted);margin-left:2px;text-transform:uppercase}
+.fact .v small{font:600 11px/1.2 var(--text);letter-spacing:0;color:var(--muted);margin-left:3px;text-transform:none}
 .fact .s{grid-area:s;font-size:12.5px;color:var(--muted)}
 .fact .w{grid-area:w;font-size:12.5px;line-height:1.45;color:var(--body);border-left:2px solid var(--warn);padding-left:8px;margin-top:8px}
 .cond .cblk{border-top:1px solid var(--hair)}

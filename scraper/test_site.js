@@ -557,6 +557,36 @@ async function run() {
     const A = fs.readFileSync(path.join(D, 'app.js'), 'utf8');
     ok('read mode: only Map, Fish and Hunt read light', /const READ_TABS = \['map', 'fish', 'seasons'\];/.test(A));
     ok('read mode: the choice is kept in ha.read and nowhere else', (A.match(/ha\.read/g) || []).length === 3 && !/ha\.read/.test(fs.readFileSync(path.join(D, 'site.js'), 'utf8')));
+    /* run it: the app's own read-mode code, on a stub page, with storage that works and storage that throws */
+    {
+      const src = A.slice(A.indexOf('const READ_TABS'), A.indexOf('function renderChrome'));
+      const runMode = store => {
+        const html = { t: null, setAttribute(k, v) { if (k === 'data-theme') this.t = v; } };
+        const btn = { hidden: true, p: null, setAttribute(k, v) { if (k === 'aria-pressed') this.p = v; } };
+        const box = { tab: 'map', document: { documentElement: html }, $: id => id === 'readbtn' ? btn : null, localStorage: store,
+          matchMedia: () => ({ matches: true, addEventListener() {} }) };
+        vm.createContext(box);
+        vm.runInContext(src + '\n;this.R = { applyReadMode, readToggle };', box);
+        const look = () => [html.t, btn.hidden, btn.p].join();
+        return { box, R: box.R, look };
+      };
+      const mem = {}, ok1 = runMode({ getItem: k => (k in mem ? mem[k] : null), setItem: (k, v) => { mem[k] = String(v); } });
+      ok1.R.applyReadMode();
+      const fresh = ok1.look();
+      ok1.R.readToggle(); const on = ok1.look(), kept = mem['ha.read'];
+      ok1.box.tab = 'today'; ok1.R.applyReadMode(); const today = ok1.look();
+      ok1.box.tab = 'fish'; ok1.R.applyReadMode(); const fish = ok1.look();
+      ok('read mode: a new phone reads dark on Map even with the phone in light mode; the button turns it light, ha.read keeps it, Today stays dark with no button, Fish reads light',
+        fresh === 'dark,false,false' && on === 'light,false,true' && kept === 'light' && today === 'dark,true,false' && fish === 'light,false,true',
+        [fresh, on, kept, today, fish].join(' | '));
+      const deny = () => { throw new Error('blocked'); };
+      const pm = runMode({ getItem: deny, setItem: deny });
+      pm.R.applyReadMode(); const pm0 = pm.look();
+      pm.R.readToggle(); const pm1 = pm.look();
+      pm.R.readToggle(); const pm2 = pm.look();
+      ok('read mode: with storage blocked (private mode) the button still turns the light mode on and off, for this visit',
+        pm0 === 'dark,false,false' && pm1 === 'light,false,true' && pm2 === 'dark,false,false', [pm0, pm1, pm2].join(' | '));
+    }
     const idx = fs.readFileSync(path.join(D, 'index.html'), 'utf8');
     ok('read mode: index.html has the header button, hidden until a reading screen shows it', idx.indexOf('<button class="bar-read" id="readbtn" data-read="1" aria-label="Light reading mode" aria-pressed="false" hidden></button>') > 0);
     /* lichen: defined once, and used by three rules: the main action and the first figure on Today, and the active tab */

@@ -74,14 +74,17 @@ condensed face, and the figures read big and plain under it.
   Grotesk (400 to 700) for reading and for labels, in sentence case; IBM Plex Mono only in
   tables. All three are SIL OFL and served from `docs/fonts/` (see `NOTICE.md` there).
 - Shapes: square panels with a hairline on top, no shadows, no frosted glass, no tracked mono
-  capitals over blocks. A screen's one main button is solid bone; the rest are outlines.
+  capitals over blocks. A screen's one main button is solid bone; the rest are outlines. An
+  overdue trip's "running late" text is the one solid amber button on Today. Camera tags keep
+  their colour as a bar on the left, so the dark ones show on the dark panel.
 - Tabs: five solid glyphs drawn for this app (`TABS` and `MENU_GLYPH` in `app.js`): a sunrise
-  cut with the hawk's eye slit (Today), the mountain with the slit (Map), the fish with the
+  with five rays over the horizon (Today), the mountain with the hawk's eye slit (Map), the fish with the
   slit (Fish), a mule deer track with its dewclaws (Hunt) and the hawk's three trailing
   streaks (Menu).
 - Light reading mode: Map, Fish and Hunt, with the sheets they open, can read light for
-  bright sun. Until the hunter chooses it follows the phone; the sun button in the header
-  sets it either way, kept on the phone in `ha.read`. Today and the Menu screens stay dark;
+  bright sun. The app is dark until the hunter turns the light mode on with the sun button in
+  the header; the choice is kept on the phone in `ha.read` (for the visit only where storage
+  is blocked, as in private mode). Today and the Menu screens stay dark;
   the header and the tab bar are dark in both modes. The website pages run no script, so they
   follow the phone; `page.css` repeats the light tokens and a test keeps the two copies equal.
 - The working name of this direction in the design round is not used anywhere on the site.

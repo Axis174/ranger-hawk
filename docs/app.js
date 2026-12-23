@@ -827,7 +827,7 @@ function sheetDraw(code) {
       ${drawStats(h, draw.res)}
     </div>
     <table class="odds"><tr><th>Points</th><th>Applied</th><th>${bonus ? 'Bonus' : 'Drew'}</th>${bonus ? '<th>Random</th>' : ''}<th>Odds</th></tr>
-    ${rows.map(r => { const g = r[2] + r[3]; return `<tr${r[0] === pts ? ' class="me"' : ''}><td>${r[0]}</td><td>${r[1]}</td><td>${bonus ? r[2] : g}</td>${bonus ? `<td>${r[3]}</td>` : ''}<td>${!g ? 'none' : g >= r[1] ? 'all' : '1 in ' + (r[1] / g).toFixed(1)}</td></tr>`; }).join('')}</table>
+    ${rows.map(r => { const g = r[2] + r[3]; return `<tr${r[0] === pts ? ' class="me"' : ''}><td>${r[0]}</td><td>${r[1]}</td><td>${bonus ? r[2] : g}</td>${bonus ? `<td>${r[3]}</td>` : ''}<td>${!g ? '0 drew' : g >= r[1] ? 'all' : '1 in ' + (r[1] / g).toFixed(1)}</td></tr>`; }).join('')}</table>
     <p class="fine" style="padding:10px 16px">${bonus
       ? 'Bonus-point hunt. Half the permits go straight to the applicants with the most points (the Bonus column). The other half are drawn at random, with one extra chance per point (the Random column), so anyone can draw.'
       : 'Preference-point hunt. Permits go to the applicants with the most points first, so below the cut-off line the odds are effectively zero and above it everyone draws.'}
@@ -1012,7 +1012,7 @@ function sheetDeadline(d) {
 
 /* --------------------------------------------------------------- render --- */
 const TABS = [
-  ['today', 'Today', '<path fill-rule="evenodd" d="M4.6 15.2A7.4 7.4 0 0 1 19.4 15.2ZM8.4 12.9 16 10.8 15.3 12.8 9 13.6Z"/><path d="M1.8 16.9H22.2V19H1.8ZM6.5 20.6H17.5V22.3H6.5Z"/>'],
+  ['today', 'Today', '<path d="M7 16.9A5 5 0 0 1 17 16.9ZM12.85 10.40 12.85 7.70 11.15 7.70 11.15 10.40ZM16.67 12.30 18.33 10.17 16.99 9.13 15.33 11.25ZM8.67 11.25 7.01 9.13 5.67 10.17 7.33 12.30ZM18.50 16.04 21.11 15.34 20.67 13.70 18.06 14.40ZM5.94 14.40 3.33 13.70 2.89 15.34 5.50 16.04Z"/><path d="M1.8 16.9H22.2V19H1.8ZM6.5 20.6H17.5V22.3H6.5Z"/>'],
   ['map', 'Map', '<path fill-rule="evenodd" d="M1.5 20.5 9 5.5 13.2 12.4 15.8 8.6 22.5 20.5ZM7.6 13.4 11.2 12.2 10.5 14.2Z"/>'],
   ['access', 'Access', '<path d="M12 21s7-6.2 7-11a7 7 0 1 0-14 0c0 4.8 7 11 7 11z"/><circle cx="12" cy="10" r="2.5"/>'],
   ['fish', 'Fish', '<path fill-rule="evenodd" d="M1.8 12C5 6.8 11 6 16 9.2L21.6 5.4 20.2 12 21.6 18.6 16 14.8C11 18 5 17.2 1.8 12ZM5.6 10.7 9.2 10.1 8.6 11.6Z"/>'],
@@ -1030,13 +1030,14 @@ const MENU_GLYPH = '<path d="M21.5 4.6V7.9L2.5 6.6ZM21.5 10.4V13.7L6 12.4ZM21.5 
 const SUN_GLYPH = '<path d="M12 7.2A4.8 4.8 0 1 1 12 16.8 4.8 4.8 0 1 1 12 7.2ZM11 1.5H13V5H11ZM11 19H13V22.5H11ZM1.5 11H5V13H1.5ZM19 11H22.5V13H19ZM4.2 5.6 5.6 4.2 8.1 6.7 6.7 8.1ZM15.9 17.3 17.3 15.9 19.8 18.4 18.4 19.8ZM18.4 4.2 19.8 5.6 17.3 8.1 15.9 6.7ZM6.7 15.9 8.1 17.3 5.6 19.8 4.2 18.4Z"/>';
 
 /* The light reading mode, for the screens read in bright sun: Map, Fish and Hunt, with the
-   sheets they open. Today and the Menu screens stay dark. Until the hunter chooses, it follows
-   the phone (light when the phone is in light mode); the header button sets it either way and
-   this phone keeps the choice in localStorage ha.read ('light' or 'dark'). Nothing else is stored. */
+   sheets they open. The app is dark until the hunter turns the light mode on with the header
+   button; Today and the Menu screens stay dark either way. This phone keeps the choice in
+   localStorage ha.read ('light' or 'dark'), or for this visit only where storage is blocked
+   (private mode). Nothing else is stored. */
 const READ_TABS = ['map', 'fish', 'seasons'];
-const READ_MQ = typeof matchMedia === 'function' ? matchMedia('(prefers-color-scheme: light)') : null;
-function readPref() { try { const v = localStorage.getItem('ha.read'); return v === 'light' || v === 'dark' ? v : null; } catch (e) { return null; /* private mode */ } }
-function readLight() { const p = readPref(); return p ? p === 'light' : !!(READ_MQ && READ_MQ.matches); }
+let readMem = null;
+function readPref() { try { const v = localStorage.getItem('ha.read'); if (v === 'light' || v === 'dark') return v; } catch (e) { /* private mode */ } return readMem; }
+function readLight() { return readPref() === 'light'; }
 function applyReadMode() {
   const on = READ_TABS.indexOf(tab) >= 0 && readLight();
   if (document.documentElement) document.documentElement.setAttribute('data-theme', on ? 'light' : 'dark');
@@ -1045,10 +1046,10 @@ function applyReadMode() {
   return on;
 }
 function readToggle() {
-  try { localStorage.setItem('ha.read', readLight() ? 'dark' : 'light'); } catch (e) { /* private mode: nothing kept */ }
+  readMem = readLight() ? 'dark' : 'light';
+  try { localStorage.setItem('ha.read', readMem); } catch (e) { /* private mode: kept for this visit only */ }
   applyReadMode();
 }
-if (READ_MQ && READ_MQ.addEventListener) READ_MQ.addEventListener('change', () => applyReadMode());
 
 function renderChrome() {
   const on = anchorId();
