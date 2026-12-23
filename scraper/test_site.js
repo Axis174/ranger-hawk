@@ -502,7 +502,7 @@ async function run() {
     const css = fs.readFileSync(path.join(D, 'styles.css'), 'utf8');
     const wide = css.slice(css.indexOf('@media (min-width:700px){\n  #app[data-band]::before'));
     ok('band: styles.css draws the phone crop on a phone and the desktop crop on a wide screen, from the two properties band.js sets',
-      /#app\[data-band\]::before\{[^}]*var\(--band-tall,none\) center top\/100% auto/.test(css) && wide.length > 0 && /var\(--band-wide,none\)/.test(wide.slice(0, 400)) && !/img\/(aerial|photo)\//.test(css));
+      /#app\[data-band\]::before\{[^}]*var\(--band-tall,none\) center top\/max\(100%,428px\) auto/.test(css) && wide.length > 0 && /var\(--band-wide,none\)/.test(wide.slice(0, 400)) && !/img\/(aerial|photo)\//.test(css));
     ok('band: one grade for every picture, and the fade lands on the ground', /#app\[data-band\]::before\{[^}]*filter:saturate\(\.72\) contrast\(1\.06\) brightness\(\.9\)/.test(css) && /#191E16 80%/.test(css));
     const docsText = ['index.html', 'app.js', 'band.js', 'styles.css', 'sw.js'].map(f => fs.readFileSync(path.join(D, f), 'utf8')).join('\n');
     ok('band: nothing in the app asks the National Map or an agency photo library for anything', !/nationalmap\.gov|npgallery|flickr|fws\.gov\/media|digitalmedia/i.test(docsText));
@@ -565,8 +565,9 @@ async function run() {
       JSON.stringify(rules) === JSON.stringify([':root', 'nav.tabs button[aria-current="page"]', '.lead .btn', '.t-facts .fact:first-child .v']) && (css.replace(/\/\*[\s\S]*?\*\//g, '').match(/#C9D443/gi) || []).length === 1, rules.join(' | '));
   }
 
-  /* ---- the photo rule in CLAUDE.md (Pete, 2026-12-15): region-scale USGS aerial only. */
-  ok('CLAUDE.md carries the photo rule as Pete approved it', fs.readFileSync(path.join(ROOT, 'CLAUDE.md'), 'utf8').indexOf('No photos in the repo or on the site, except region-scale USGS aerial imagery (public domain), captioned with its source, in which no person, vehicle or individual home can be made out. No street addresses, personal phone numbers or landowner names.') > 0);
+  /* ---- the photo rule in CLAUDE.md (Pete, 2026-12-15, widened 2026-12-21 and 2026-12-23): the aerial, and
+     landscape and wildlife photos that are Pete's own or free for this use, captioned, EXIF stripped. */
+  ok('CLAUDE.md carries the photo rule as Pete approved it', fs.readFileSync(path.join(ROOT, 'CLAUDE.md'), 'utf8').indexOf("No photos in the repo or on the site, except: region-scale USGS aerial imagery (public domain), captioned with its source, in which no person, vehicle or individual home can be made out; and landscape and wildlife photos that are Pete's own or free for this use (public domain from a U.S. agency, with the source confirmed on the agency's own page, or under a free licence that covers this use; never a paid licence), captioned with their source, with all EXIF stripped from the file, in which no person can be identified, no number plate, sign or individual home can be read or made out, and no exact spot can be worked out. No street addresses, personal phone numbers or landowner names. Where an agency says to call, show its requirement in its words and point to its own page for the number. (Photo rule as Pete set it on 2026-12-15, with the place band on Today, widened on 2026-12-21 and 2026-12-23; any other photo needs his word first.)") > 0);
 
   console.log(`${pass} passed, ${fail} failed`);
   process.exit(fail ? 1 : 0);

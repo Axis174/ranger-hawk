@@ -336,24 +336,59 @@ featured Today is byte for byte what v55 drew. Before publishing a story: take o
 exact spots and trail camera details, and never publish the sender's email address. Tests are
 in `node scraper/test_picks.js`.
 
-**Place band** (Today, v59; look B from the restyle round, Pete's pick on 2026-12-15) — a
-USGS aerial of the measuring town's UDWR region sits behind the top of Today as a band, with a
-caption naming the place and its source. The rest of the look carries to every screen and to
-the website pages: a lighter ground, white rounded cards, rounded buttons, the charcoal lead
-with its orange edge on top, and a header with no blue rule (translucent over the band). The
-type is unchanged. `docs/band.js` holds the town-to-region map and the captions; `styles.css`
-picks the picture from `#app`'s `data-band`, so a phone downloads only the one it shows. The
-pictures are in `docs/img/aerial/` and are not in SHELL: the worker keeps one the first time
-it is shown, an app update clears it with the rest of the old cache, and with no signal and
-no kept copy the band shows its plain colour. Nothing is fetched from the National Map while
-the app runs. The photo rule this rests on is in CLAUDE.md: region-scale USGS aerial only,
-captioned, with no person, vehicle or individual home that can be made out.
+**Place band** (Today; v59 brought the USGS aerial, v60 the photo slot): a picture of the
+measuring town's UDWR region sits behind the top of Today, under the header, with a small
+caption that says what it shows and where it comes from. Each region shows a photo of its
+country where one meets the photo rule, and otherwise its aerial. `docs/band.js` holds the
+town-to-region map and the captions; `placeBand()` sets `#app`'s `data-band` and the two crops
+as `--band-tall` and `--band-wide`, and `styles.css` draws only the one the screen needs, so a
+phone downloads one picture. Every picture gets the same grade (a little less colour, a little
+darker) and fades into the ground at its foot; the header is clear over the picture and turns
+solid once the page scrolls. The pictures are in `docs/img/photo/` and `docs/img/aerial/` and
+are not in SHELL: the worker keeps one the first time it is shown, an app update clears it
+with the rest of the old cache, and with no signal and no kept copy the band shows its plain
+colour. Nothing is fetched from an agency while the app runs.
+
+The photo rule is in CLAUDE.md (as Pete set it on 2026-12-15, widened on 2026-12-21 and
+2026-12-23): region-scale USGS aerial imagery, captioned with its source, in which no person,
+vehicle or individual home can be made out; and landscape and wildlife photos that are Pete's
+own or free for this use (public domain from a U.S. agency, with the source confirmed on the
+agency's own page, or under a free licence that covers this use; never a paid licence),
+captioned with their source, with all EXIF stripped from the file, in which no person can be
+identified, no number plate, sign or individual home can be read or made out, and no exact spot
+can be worked out. On top of that, for this band: a photo in a region's slot was taken in that
+region, its caption names the animal or the scene and the credit and never a place, and the
+photo is never an elk.
+
+The v60 photos are all public domain from the agency that took them, with the licence read on
+the agency's own page. Each was checked at full size for people, vehicles, buildings, signs,
+number plates, homes, roads and collared or tagged animals, cropped with no colour grade
+(embedded colour profiles converted to sRGB), and encoded with `cwebp -metadata none` at the
+highest quality under 80 KB (phone, 800 x 860) and 140 KB (desktop, 1600 x 900), so each file
+is a single VP8 chunk:
+
+| Region | Caption | Taken in | Agency page and licence |
+|---|---|---|---|
+| Northern | Mountain goats in winter · USFS / Art Mackey | Box Elder County | USFS Intermountain Region on Flickr, Public Domain Mark: https://www.flickr.com/photos/107640324@N05/11878231053/ |
+| Central | Desert marsh · USFWS / Patrick Moffett | Juab County | fws.gov, Public Domain: https://www.fws.gov/media/mountain-natural-spring-landscape-fish-springs-national-wildlife-refuge |
+| Northeastern | Wild turkeys strutting · USFWS | Uintah County | fws.gov, Public Domain: https://www.fws.gov/media/turkeys-struttingjpg |
+| Southeastern | Desert bighorn sheep · BLM / Anna Wasden | Emery County | BLM Utah on Flickr, Public Domain Mark: https://www.flickr.com/photos/blmutah/54238434236/ |
+| Southern | Aspen and sage at sunrise · USFWS / Clint Wirick | Southern region (the page names the plateau, not the county; placed by a map check against UDWR's region layer) | USFWS Mountain-Prairie on Flickr, Public Domain Mark: https://www.flickr.com/photos/usfwsmtnprairie/53250898246/ |
+
+Signed-out Flickr offers 1024 px at most, so the full-size files for the three Flickr photos
+came from their Wikimedia Commons copies; the licence was read on the agency's Flickr page.
+The originals, the crop script, the alternates and every candidate turned down (with why) are
+in `~/Documents/Hunt-2026/research/2026-12-23_backcountry-build/photos/` (`PHOTOS_sources.md`).
+To change a photo: confirm the licence and the region on the agency's own page, run the same
+checks, crop and encode to the same sizes, put the two files in `docs/img/photo/`, set the
+caption in `BAND_PHOTO`, and change the row above. To take a region back to its aerial, delete
+its two files and its `BAND_PHOTO` line. The aerials stay in the app as the fallback.
 
 The region is UDWR's own: the town's county as UDWR's property layer places it (Ogden and
 Logan Northern; Salt Lake City, Provo and Heber City Central; Vernal Northeastern; Price and
 Moab Southeastern; Richfield, Torrey, Cedar City and St. George Southern). Wayne County is
 split one to one in that layer, so Torrey goes with Southern, the region of UDWR's Cedar City
-office, which the Contacts list gives for the Torrey and Boulder Mountain country. Each picture is a
+office, which the Contacts list gives for the Torrey and Boulder Mountain country. Each aerial is a
 `USGSImageryOnly` MapServer export in Web Mercator, centred on a point at a ground resolution,
 encoded as WebP at the highest quality under the size limit:
 

@@ -334,9 +334,10 @@ div.fact{cursor:default}
    of contrast, fine grain, a long fade into the ground. */
 #app[data-band]::before{content:"";position:absolute;left:0;right:0;top:0;height:560px;z-index:0;pointer-events:none;
   filter:saturate(.72) contrast(1.06) brightness(.9);
-  background:linear-gradient(180deg,rgba(25,30,22,.5) 0%,rgba(25,30,22,0) 16%,rgba(25,30,22,0) 50%,rgba(25,30,22,.82) 70%,#191E16 80%),var(--band-tall,none) center top/100% auto no-repeat;
+  background:linear-gradient(180deg,rgba(25,30,22,.5) 0%,rgba(25,30,22,0) 16%,rgba(25,30,22,0) 50%,rgba(25,30,22,.82) 70%,#191E16 80%),var(--band-tall,none) center top/max(100%,428px) auto no-repeat;
   background-color:#191E16} /* the ground shows if the picture is not cached yet and there is no signal. The fade's colours
-  are set one step lighter (#191E16), so that after the grade they land on the ground (#121510) with no seam. */
+  are set one step lighter (#191E16), so that after the grade they land on the ground (#121510) with no seam. The
+  phone crop is drawn at least 428px wide, so it runs past the end of the fade (448px) on every phone. */
 #app[data-band]::after{content:"";position:absolute;left:0;right:0;top:0;height:450px;z-index:0;pointer-events:none;opacity:.22;mix-blend-mode:overlay;
   background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E")}
 /* the header sits on the picture until the page scrolls (band.js sets data-scrolled) */

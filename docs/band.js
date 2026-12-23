@@ -37,6 +37,11 @@ const BAND_SOURCE = 'USGS aerial';
 /* A region with a photo: its caption (the animal or the scene, then the credit). A region not
    listed shows its aerial. */
 const BAND_PHOTO = {
+  northern: 'Mountain goats in winter · USFS / Art Mackey',
+  central: 'Desert marsh · USFWS / Patrick Moffett',
+  northeastern: 'Wild turkeys strutting · USFWS',
+  southeastern: 'Desert bighorn sheep · BLM / Anna Wasden',
+  southern: 'Aspen and sage at sunrise · USFWS / Clint Wirick'
 };
 
 /* What a region shows: { kind, tall, wide, caption }. */
