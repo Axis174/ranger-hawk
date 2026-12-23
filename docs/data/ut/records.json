@@ -1,0 +1,990 @@
+{
+ "_source": "Utah DWR, Record fish caught in Utah, https://wildlife.utah.gov/fishing/records",
+ "_note": "Written by scraper/build_records.py. Anglers by first name only; DWR's photo links are not kept. Not edited by hand.",
+ "url": "https://wildlife.utah.gov/fishing/records",
+ "checked": "2026-12-23",
+ "changed": "2026-12-23",
+ "categories": [
+  {
+   "id": "catch-and-keep",
+   "title": "Catch-and-keep records",
+   "columns": [
+    "species",
+    "date",
+    "weight",
+    "length",
+    "girth"
+   ],
+   "notes": [
+    "* No longer accepting catch records for this fish species."
+   ],
+   "rows": [
+    {
+     "species": "BASS, Largemouth",
+     "date": "1974",
+     "weight": "10 lbs. 2 oz.",
+     "length": "24 ¼\"",
+     "girth": "20\"",
+     "water": "Lake Powell",
+     "first": "Sam"
+    },
+    {
+     "species": "BASS, Smallmouth",
+     "date": "1996",
+     "weight": "7 lbs. 6 oz.",
+     "length": "22\"",
+     "girth": "16 ½\"",
+     "water": "Midview Reservoir (Lake Borham)",
+     "first": "Alan"
+    },
+    {
+     "species": "BASS, Striped",
+     "date": "1991",
+     "weight": "48 lbs. 11 oz.",
+     "length": "45\"",
+     "girth": "31 ¼\"",
+     "water": "Lake Powell",
+     "first": "Travis"
+    },
+    {
+     "species": "BASS, White",
+     "date": "1970",
+     "weight": "4 lbs. 1 oz.",
+     "length": "",
+     "girth": "",
+     "water": "Utah Lake",
+     "first": "John"
+    },
+    {
+     "species": "BLUEGILL",
+     "date": "2024",
+     "weight": "2 lbs. 8 oz.",
+     "length": "12 ¼\"",
+     "girth": "15\"",
+     "water": "Quail Creek Reservoir",
+     "first": "Scott"
+    },
+    {
+     "species": "BULLHEAD, Black",
+     "date": "1999",
+     "weight": "3 lbs. 4 oz.",
+     "length": "16\"",
+     "girth": "13\"",
+     "water": "Cutler Reservoir",
+     "first": "Jack"
+    },
+    {
+     "species": "CARP",
+     "date": "1993",
+     "weight": "32 lbs. 0 oz.",
+     "length": "",
+     "girth": "",
+     "water": "Lake Powell",
+     "first": "Couger"
+    },
+    {
+     "species": "CATFISH, Channel",
+     "date": "1978",
+     "weight": "32 lbs. 8 oz.",
+     "length": "39 ¾\"",
+     "girth": "22\"",
+     "water": "Utah Lake",
+     "first": "LeRoy"
+    },
+    {
+     "species": "CHUB, Utah*",
+     "date": "2009",
+     "weight": "1 lb. 15 oz.",
+     "length": "13\"",
+     "girth": "10 ¾\"",
+     "water": "Starvation Reservoir",
+     "first": "Krystal"
+    },
+    {
+     "species": "CISCO, Bonneville",
+     "date": "2026",
+     "weight": "3.2 oz.",
+     "length": "9\"",
+     "girth": "",
+     "water": "Bear Lake",
+     "first": "Rod"
+    },
+    {
+     "species": "CRAPPIE, Black",
+     "date": "2009",
+     "weight": "3 lbs. 5 oz.",
+     "length": "18 ½\"",
+     "girth": "15 ⅛\"",
+     "water": "Lake Powell",
+     "first": "James"
+    },
+    {
+     "species": "GRAYLING, Arctic",
+     "date": "1998",
+     "weight": "1 lb. 12 oz.",
+     "length": "17 ¼\"",
+     "girth": "8 ¾\"",
+     "water": "Big Dog Lake — South Slope Uintas",
+     "first": "Terry"
+    },
+    {
+     "species": "MUSKELLUNGE, Tiger",
+     "date": "2006",
+     "weight": "33 lbs. 9 oz.",
+     "length": "49\"",
+     "girth": "21 ½\"",
+     "water": "Pineview Reservoir",
+     "first": "Kelly"
+    },
+    {
+     "species": "PERCH, Sacramento",
+     "date": "1993",
+     "weight": "4 lbs. 5 oz.",
+     "length": "17\"",
+     "girth": "15\"",
+     "water": "Garrison Res. (Pruess Lake)",
+     "first": "Harlan"
+    },
+    {
+     "species": "PERCH, Yellow",
+     "date": "1984",
+     "weight": "2 lbs. 11 oz.",
+     "length": "15 ⅛\"",
+     "girth": "9 ¾\"",
+     "water": "Yuba Reservoir",
+     "first": "Ray"
+    },
+    {
+     "species": "PIKE, Northern",
+     "date": "2013",
+     "weight": "26 lbs. 1 oz.",
+     "length": "45 ½\"",
+     "girth": "22\"",
+     "water": "Yuba Reservoir",
+     "first": "Vlad"
+    },
+    {
+     "species": "SALMON, Kokanee",
+     "date": "2015",
+     "weight": "6 lbs. 5 oz.",
+     "length": "25 ¼\"",
+     "girth": "14\"",
+     "water": "Flaming Gorge Reservoir",
+     "first": "George"
+    },
+    {
+     "species": "SUCKER, Utah*",
+     "date": "2003",
+     "weight": "6 lbs. 6 oz.",
+     "length": "25 ½\"",
+     "girth": "13 ¼\"",
+     "water": "Weber River",
+     "first": "Jamin"
+    },
+    {
+     "species": "SUCKER, White*",
+     "date": "1992",
+     "weight": "2 lbs. 8 oz.",
+     "length": "19 ¼\"",
+     "girth": "9 ½\"",
+     "water": "Flaming Gorge Reservoir",
+     "first": "Ray"
+    },
+    {
+     "species": "SUNFISH, Green",
+     "date": "2003",
+     "weight": "15.5 oz.",
+     "length": "10 ¼\"",
+     "girth": "10\"",
+     "water": "Glassman Pond",
+     "first": "Sean"
+    },
+    {
+     "species": "SUNFISH, Hybrid",
+     "date": "2025",
+     "weight": "1 lb. 1 oz.",
+     "length": "12 ⅝\"",
+     "girth": "10 ¼\"",
+     "water": "Sand Hollow Reservoir",
+     "first": "Chris"
+    },
+    {
+     "species": "TROUT, Albino*",
+     "date": "1989",
+     "weight": "9 lbs. 2 oz.",
+     "length": "24 ¾\"",
+     "girth": "17\"",
+     "water": "Joes Valley Reservoir",
+     "first": "Nick"
+    },
+    {
+     "species": "TROUT, Brook",
+     "date": "1971",
+     "weight": "7 lbs. 8 oz.",
+     "length": "",
+     "girth": "",
+     "water": "Boulder Mountain",
+     "first": "Milton"
+    },
+    {
+     "species": "TROUT, Brown",
+     "date": "1977",
+     "weight": "33 lbs. 10 oz.",
+     "length": "40\"",
+     "girth": "25\"",
+     "water": "Flaming Gorge Reservoir",
+     "first": "Robert"
+    },
+    {
+     "species": "TROUT, Brownbow*",
+     "date": "2000",
+     "weight": "1 lb.",
+     "length": "15\"",
+     "girth": "",
+     "water": "Mill Meadow Reservoir",
+     "first": "Benjamin"
+    },
+    {
+     "species": "TROUT, Nonnative Cutthroat",
+     "date": "1930",
+     "weight": "26 lbs. 12 oz.",
+     "length": "",
+     "girth": "",
+     "water": "Strawberry Reservoir",
+     "first": "Mrs."
+    },
+    {
+     "species": "TROUT, Bonneville Cutthroat",
+     "date": "2022",
+     "weight": "10 lbs. 2.24 oz.",
+     "length": "28\"",
+     "girth": "17 ½\"",
+     "water": "Lost Creek Reservoir",
+     "first": "Willie"
+    },
+    {
+     "species": "TROUT, Colorado River Cutthroat",
+     "date": "2024",
+     "weight": "1 lb. 12.6 oz.",
+     "length": "17\"",
+     "girth": "11 ¼\"",
+     "water": "Currant Creek Reservoir",
+     "first": "Bryan"
+    },
+    {
+     "species": "TROUT, Golden",
+     "date": "2019",
+     "weight": "1 lb. 2.88 oz.",
+     "length": "14 ⅞\"",
+     "girth": "7 ¾\"",
+     "water": "Marsh Lake",
+     "first": "Isaac"
+    },
+    {
+     "species": "TROUT, Lake",
+     "date": "2020",
+     "weight": "53 lbs. 15 oz.",
+     "length": "44 ⅛\"",
+     "girth": "34 ⅞\"",
+     "water": "Flaming Gorge Reservoir",
+     "first": "Chance"
+    },
+    {
+     "species": "TROUT, Rainbow",
+     "date": "1979",
+     "weight": "26 lbs. 2 oz.",
+     "length": "",
+     "girth": "",
+     "water": "Flaming Gorge Reservoir",
+     "first": "Del"
+    },
+    {
+     "species": "TROUT, Splake",
+     "date": "2006",
+     "weight": "17 lbs. 4 oz.",
+     "length": "36 ½\"",
+     "girth": "21 ⅛\"",
+     "water": "Fish Lake",
+     "first": "Stacy"
+    },
+    {
+     "species": "TROUT, Tiger",
+     "date": "2013",
+     "weight": "19 lbs. 2 oz.",
+     "length": "37 ½\"",
+     "girth": "19 ⅝\"",
+     "water": "Scofield Reservoir",
+     "first": "Jake"
+    },
+    {
+     "species": "WALLEYE",
+     "date": "1991",
+     "weight": "15 lbs. 9 oz.",
+     "length": "31 ¾\"",
+     "girth": "20 ¾\"",
+     "water": "Provo River",
+     "first": "Jeffery"
+    },
+    {
+     "species": "WHITEFISH, Bonneville",
+     "date": "2018",
+     "weight": "4 lbs. 8.96 oz.",
+     "length": "21 ⅞\"",
+     "girth": "13 ½\"",
+     "water": "Bear Lake",
+     "first": "Nathan"
+    },
+    {
+     "species": "WHITEFISH, Mountain",
+     "date": "1997",
+     "weight": "4 lbs. 12 oz.",
+     "length": "21 ½\"",
+     "girth": "14\"",
+     "water": "Deer Creek Reservoir",
+     "first": "Roy"
+    },
+    {
+     "species": "WIPER",
+     "date": "2026",
+     "weight": "20 lbs. 12.16 oz.",
+     "length": "31.5\"",
+     "girth": "26.25\"",
+     "water": "Otter Creek Reservoir",
+     "first": "Mark"
+    }
+   ]
+  },
+  {
+   "id": "catch-and-release",
+   "title": "Catch-and-release records",
+   "columns": [
+    "species",
+    "date",
+    "length"
+   ],
+   "notes": [
+    "* No longer accepting catch records for this fish species."
+   ],
+   "rows": [
+    {
+     "species": "BASS, Largemouth",
+     "date": "03/29/1998",
+     "length": "27\"",
+     "water": "Quail Lake",
+     "first": "Dennis"
+    },
+    {
+     "species": "BASS, Smallmouth",
+     "date": "07/04/2003",
+     "length": "23 ½\"",
+     "water": "Jordanelle Reservoir",
+     "first": "Clifford"
+    },
+    {
+     "species": "BASS, Striped",
+     "date": "03/26/2019",
+     "length": "44 ½\"",
+     "water": "Lake Powell",
+     "first": "Heather"
+    },
+    {
+     "species": "BASS, White",
+     "date": "05/07/2005",
+     "length": "19\"",
+     "water": "Salem Pond",
+     "first": "Clint"
+    },
+    {
+     "species": "BLUEGILL",
+     "date": "10/05/2007",
+     "length": "11 ⅝\"",
+     "water": "Pelican Lake",
+     "first": "Derek"
+    },
+    {
+     "species": "BULLHEAD, Black",
+     "date": "07/10/2026",
+     "length": "17 ⅝\"",
+     "water": "Quail Creek Reservoir",
+     "first": "Clayton"
+    },
+    {
+     "species": "CARP",
+     "date": "06/10/2018",
+     "length": "38 ½\"",
+     "water": "Starvation Reservoir",
+     "first": "Matt"
+    },
+    {
+     "species": "CATFISH, Channel",
+     "date": "06/21/2015",
+     "length": "36 ¾\"",
+     "water": "Kens Lake",
+     "first": "Cade"
+    },
+    {
+     "species": "CHUB, Utah*",
+     "date": "06/21/1997",
+     "length": "14 ¼\"",
+     "water": "Flaming Gorge Reservoir",
+     "first": "Sue"
+    },
+    {
+     "species": "CRAPPIE, Black",
+     "date": "04/18/2022",
+     "length": "16 ¾\"",
+     "water": "Quail Creek State Park",
+     "first": "Draygen"
+    },
+    {
+     "species": "CRAPPIE, White",
+     "date": "02/22/2025",
+     "length": "14\"",
+     "water": "Gunnison Bend Reservoir",
+     "first": "Jesse"
+    },
+    {
+     "species": "GRAYLING, Arctic",
+     "date": "09/14/2018",
+     "length": "19 ½\"",
+     "water": "Ledge Lake",
+     "first": "Brian"
+    },
+    {
+     "species": "MUSKELLUNGE, Tiger",
+     "date": "11/28/1998",
+     "length": "53 ¼\"",
+     "water": "Pineview Reservoir",
+     "first": "Ray"
+    },
+    {
+     "species": "PERCH, Sacramento",
+     "date": "05/28/2000",
+     "length": "15\"",
+     "water": "Pruess Lake",
+     "first": "Lance"
+    },
+    {
+     "species": "PERCH, Yellow",
+     "date": "03/04/2000",
+     "length": "15 ¼\"",
+     "water": "Yuba Reservoir",
+     "first": "Brad"
+    },
+    {
+     "species": "PIKE, Northern",
+     "date": "06/13/1998",
+     "length": "49 ¾\"",
+     "water": "Lake Powell",
+     "first": "Logan"
+    },
+    {
+     "species": "SALMON, Kokanee",
+     "date": "05/29/2004",
+     "length": "26 ⅝\"",
+     "water": "Flaming Gorge Reservoir",
+     "first": "Ray"
+    },
+    {
+     "species": "SUCKER, Utah*",
+     "date": "10/11/2009",
+     "length": "28\"",
+     "water": "Bear River",
+     "first": "Josh"
+    },
+    {
+     "species": "SUCKER, White*",
+     "date": "04/26/1997",
+     "length": "19\"",
+     "water": "Flaming Gorge Reservoir — Sheep Creek Bay",
+     "first": "Kirk"
+    },
+    {
+     "species": "SUNFISH, Green",
+     "date": "09/06/2014",
+     "length": "11 ¼\"",
+     "water": "Quail Creek Reservoir",
+     "first": "Jeremy"
+    },
+    {
+     "species": "TROUT, Albino*",
+     "date": "04/28/2004",
+     "length": "29\"",
+     "water": "Ogden River",
+     "first": "Duncan"
+    },
+    {
+     "species": "TROUT, Brook",
+     "date": "12/06/1997",
+     "length": "23\"",
+     "water": "Boulder Mountain",
+     "first": "Travis"
+    },
+    {
+     "species": "TROUT, Brown",
+     "date": "11/13/2015",
+     "length": "34\"",
+     "water": "Upper Provo River",
+     "first": "Stephen"
+    },
+    {
+     "species": "TROUT, Brownbow*",
+     "date": "06/13/1997",
+     "length": "12 ¼\"",
+     "water": "Mill Meadow Reservoir",
+     "first": "Kirk"
+    },
+    {
+     "species": "TROUT, Nonnative Cutthroat",
+     "date": "03/26/2011",
+     "length": "31 ½\"",
+     "water": "East Canyon Reservoir",
+     "first": "Curtis"
+    },
+    {
+     "species": "TROUT, Bear Lake Cutthroat",
+     "date": "01/17/2021",
+     "length": "31\"",
+     "water": "Bear Lake",
+     "first": "Travis"
+    },
+    {
+     "species": "TROUT, Bonneville Cutthroat",
+     "date": "06/21/2023",
+     "length": "25 ⅝\"",
+     "water": "Outlet below Lost Creek Reservoir",
+     "first": "Clint"
+    },
+    {
+     "species": "TROUT, Colorado River Cutthroat",
+     "date": "06/05/2021",
+     "length": "27\"",
+     "water": "Solitaire Lake",
+     "first": "William"
+    },
+    {
+     "species": "TROUT, Yellowstone Cutthroat",
+     "date": "10/03/2020",
+     "length": "14\"",
+     "water": "Johnson Creek",
+     "first": "Kelly"
+    },
+    {
+     "species": "TROUT, Golden",
+     "date": "06/27/2020",
+     "length": "16 ½\"",
+     "water": "Marsh Lake",
+     "first": "Jonah"
+    },
+    {
+     "species": "TROUT, Lake",
+     "date": "05/04/2019",
+     "length": "48\"",
+     "water": "Flaming Gorge Reservoir",
+     "first": "Matt"
+    },
+    {
+     "species": "TROUT, Rainbow",
+     "date": "12/20/2024",
+     "length": "30\"",
+     "water": "Weber River",
+     "first": "Hudson"
+    },
+    {
+     "species": "TROUT, Splake",
+     "date": "05/08/2020",
+     "length": "34\"",
+     "water": "Fish Lake",
+     "first": "David"
+    },
+    {
+     "species": "TROUT, Tiger",
+     "date": "12/09/2023",
+     "length": "32\"",
+     "water": "Scofield Reservoir",
+     "first": "Kaleb"
+    },
+    {
+     "species": "WALLEYE",
+     "date": "04/15/2022",
+     "length": "33\"",
+     "water": "Utah Lake",
+     "first": "Jon"
+    },
+    {
+     "species": "WHITEFISH, Bonneville",
+     "date": "11/30/2009",
+     "length": "23 ¼\"",
+     "water": "Bear Lake",
+     "first": "Scott"
+    },
+    {
+     "species": "WHITEFISH, Mountain",
+     "date": "06/20/2004",
+     "length": "24\"",
+     "water": "Weber River",
+     "first": "Craig"
+    },
+    {
+     "species": "WIPER",
+     "date": "05/22/2026",
+     "length": "31\"",
+     "water": "Huntington North Reservoir",
+     "first": "Adam"
+    }
+   ]
+  },
+  {
+   "id": "spearfishing",
+   "title": "Spearfishing records",
+   "columns": [
+    "species",
+    "date",
+    "weight",
+    "length",
+    "girth"
+   ],
+   "notes": [
+    "* No longer accepting catch records for this fish species."
+   ],
+   "rows": [
+    {
+     "species": "BASS, Largemouth",
+     "date": "2011",
+     "weight": "8 lbs. 8 oz.",
+     "length": "22\"",
+     "girth": "20\"",
+     "water": "Ken's Lake",
+     "first": "Nick"
+    },
+    {
+     "species": "BASS, Smallmouth",
+     "date": "2024",
+     "weight": "5 lbs. 5 oz.",
+     "length": "20 ⅜\"",
+     "girth": "15 ½\"",
+     "water": "Flaming Gorge Reservoir",
+     "first": "Dylan"
+    },
+    {
+     "species": "BASS, Striped",
+     "date": "2023",
+     "weight": "24 lbs. 6 oz.",
+     "length": "41 ⅛\"",
+     "girth": "22 ¾\"",
+     "water": "Lake Powell",
+     "first": "Shelby"
+    },
+    {
+     "species": "BASS, White",
+     "date": "2024",
+     "weight": "13 oz.",
+     "length": "12 ½\"",
+     "girth": "8 ½\"",
+     "water": "Utah Lake",
+     "first": "Steven"
+    },
+    {
+     "species": "BLUEGILL",
+     "date": "2009",
+     "weight": "14 oz.",
+     "length": "9 ¾\"",
+     "girth": "10\"",
+     "water": "Steinaker Reservoir",
+     "first": "Tony"
+    },
+    {
+     "species": "BULLHEAD",
+     "date": "2009",
+     "weight": "1 lb. 3 oz.",
+     "length": "12 ⅜\"",
+     "girth": "8 ¼\"",
+     "water": "Pineview Reservoir",
+     "first": "Russell"
+    },
+    {
+     "species": "CARP",
+     "date": "2013",
+     "weight": "31 lbs.",
+     "length": "33 ¾\"",
+     "girth": "26 ⅞\"",
+     "water": "Flaming Gorge Reservoir",
+     "first": "Casey"
+    },
+    {
+     "species": "CATFISH, Channel",
+     "date": "2018",
+     "weight": "8 lbs. 8 oz.",
+     "length": "26 ¼\"",
+     "girth": "14 ½\"",
+     "water": "Lake Powell",
+     "first": "Mike"
+    },
+    {
+     "species": "CHUB, Utah*",
+     "date": "2005",
+     "weight": "1 lb.",
+     "length": "12 ¾\"",
+     "girth": "8 ⅛\"",
+     "water": "Starvation Reservoir",
+     "first": "Shane"
+    },
+    {
+     "species": "CRAPPIE, Black",
+     "date": "2020",
+     "weight": "1 lb. 14 oz.",
+     "length": "15 ¾\"",
+     "girth": "12\"",
+     "water": "Deer Creek Reservoir",
+     "first": "Matt"
+    },
+    {
+     "species": "GRAYLING, Arctic",
+     "date": "2025",
+     "weight": "4.16 oz.",
+     "length": "10 ½\"",
+     "girth": "",
+     "water": "Fish Lake",
+     "first": "Garion"
+    },
+    {
+     "species": "MUSKELLUNGE, Tiger",
+     "date": "2020",
+     "weight": "36 lbs., 6 oz.",
+     "length": "50\"",
+     "girth": "22 ⅞\"",
+     "water": "Fish Lake",
+     "first": "Maya"
+    },
+    {
+     "species": "PERCH, Yellow",
+     "date": "2023",
+     "weight": "15 oz.",
+     "length": "12\"",
+     "girth": "8\"",
+     "water": "Deer Creek Reservoir",
+     "first": "Steven"
+    },
+    {
+     "species": "SALMON, Kokanee",
+     "date": "2020",
+     "weight": "4 lbs.",
+     "length": "22\"",
+     "girth": "12 ¾\"",
+     "water": "Fish Lake",
+     "first": "Scott"
+    },
+    {
+     "species": "SUCKER, Utah*",
+     "date": "2003",
+     "weight": "4 lbs. 15 oz.",
+     "length": "23\"",
+     "girth": "11\"",
+     "water": "Fish Lake",
+     "first": "Mike"
+    },
+    {
+     "species": "SUNFISH, Green",
+     "date": "2024",
+     "weight": "5 oz.",
+     "length": "7 ⅜\"",
+     "girth": "6 ⅞\"",
+     "water": "Lake Powell",
+     "first": "Ryan"
+    },
+    {
+     "species": "TROUT, Brown",
+     "date": "1983",
+     "weight": "21 lbs. 12 oz.",
+     "length": "35 ½\"",
+     "girth": "21 ¾\"",
+     "water": "Fish Lake",
+     "first": "Bruce"
+    },
+    {
+     "species": "TROUT, Nonnative Cutthroat",
+     "date": "2022",
+     "weight": "3 lbs. 14 oz.",
+     "length": "22 ½\"",
+     "girth": "11\"",
+     "water": "Fish Lake",
+     "first": "Ryan"
+    },
+    {
+     "species": "TROUT, Lake",
+     "date": "2008",
+     "weight": "32 lbs. 7 oz.",
+     "length": "40 ½\"",
+     "girth": "26 ½\"",
+     "water": "Fish Lake",
+     "first": "Bruce"
+    },
+    {
+     "species": "TROUT, Rainbow",
+     "date": "2017",
+     "weight": "4 lbs. 6 oz.",
+     "length": "22 ¾\"",
+     "girth": "12 ¾\"",
+     "water": "Flaming Gorge Reservoir",
+     "first": "Matt"
+    },
+    {
+     "species": "TROUT, Splake",
+     "date": "2012",
+     "weight": "16 lbs. 7 oz.",
+     "length": "38\"",
+     "girth": "17 ½\"",
+     "water": "Fish Lake",
+     "first": "Daniel"
+    },
+    {
+     "species": "TROUT, Tiger",
+     "date": "2015",
+     "weight": "10 lbs. 8 oz.",
+     "length": "29 ¾\"",
+     "girth": "16 ⅞\"",
+     "water": "Causey Reservoir",
+     "first": "Richard"
+    },
+    {
+     "species": "WALLEYE",
+     "date": "2024",
+     "weight": "13 lbs. 8 oz.",
+     "length": "29\"",
+     "girth": "20\"",
+     "water": "Deer Creek Reservoir",
+     "first": "Steven"
+    },
+    {
+     "species": "WIPER",
+     "date": "2014",
+     "weight": "11 lbs. 6 oz.",
+     "length": "27 ¾\"",
+     "girth": "20 ⅜\"",
+     "water": "Newcastle Reservoir",
+     "first": "Carl"
+    }
+   ]
+  },
+  {
+   "id": "setline",
+   "title": "Setline fishing records",
+   "columns": [
+    "species",
+    "date",
+    "weight",
+    "length",
+    "girth"
+   ],
+   "notes": [],
+   "rows": [
+    {
+     "species": "BASS, Smallmouth",
+     "date": "2017",
+     "weight": "1 lb. 1 oz.",
+     "length": "13 ⅛\"",
+     "girth": "8 ½\"",
+     "water": "Cutler Reservoir",
+     "first": "Bryce"
+    },
+    {
+     "species": "BASS, White",
+     "date": "2016",
+     "weight": "7 oz.",
+     "length": "10 ¼\"",
+     "girth": "6 ¼\"",
+     "water": "Utah Lake",
+     "first": "David"
+    },
+    {
+     "species": "BULLHEAD",
+     "date": "2016",
+     "weight": "1 lb. 1 oz.",
+     "length": "10 ½\"",
+     "girth": "7\"",
+     "water": "Cutler Reservoir",
+     "first": "Scott"
+    },
+    {
+     "species": "CARP",
+     "date": "2017",
+     "weight": "3 lbs. 7 oz.",
+     "length": "19 ⅛\"",
+     "girth": "12\"",
+     "water": "Cutler Reservoir",
+     "first": "Bryce"
+    },
+    {
+     "species": "CATFISH, Channel",
+     "date": "1975",
+     "weight": "31 lbs.",
+     "length": "39\"",
+     "girth": "20 ½\"",
+     "water": "Utah Lake",
+     "first": "Dorothy"
+    },
+    {
+     "species": "CRAPPIE, Black",
+     "date": "2012",
+     "weight": "7 oz.",
+     "length": "9 ¼\"",
+     "girth": "8 1 ⁄ 12 \"",
+     "water": "Bear River",
+     "first": "Ben"
+    },
+    {
+     "species": "PERCH, Yellow",
+     "date": "2026",
+     "weight": "7.5 oz.",
+     "length": "10 ½\"",
+     "girth": "5 ⅞\"",
+     "water": "Yuba Reservoir",
+     "first": "Andrew"
+    }
+   ]
+  },
+  {
+   "id": "archery",
+   "title": "Archery fishing records",
+   "columns": [
+    "species",
+    "date",
+    "weight",
+    "length",
+    "girth"
+   ],
+   "notes": [
+    "* No longer accepting catch records for this fish species."
+   ],
+   "rows": [
+    {
+     "species": "CARP",
+     "date": "2015",
+     "weight": "38 lbs. 13 oz.",
+     "length": "41\"",
+     "girth": "28 ¾\"",
+     "water": "Willard Bay",
+     "first": "Brad"
+    },
+    {
+     "species": "SUCKER, Utah*",
+     "date": "1992",
+     "weight": "4 lbs. 5 oz.",
+     "length": "19 ¾\"",
+     "girth": "12\"",
+     "water": "Utah Lake",
+     "first": "David"
+    },
+    {
+     "species": "SUCKER, White*",
+     "date": "1992",
+     "weight": "2 lbs. 7 oz.",
+     "length": "18 ½\"",
+     "girth": "9 ¼\"",
+     "water": "Flaming Gorge Reservoir",
+     "first": "Ray"
+    }
+   ]
+  }
+ ]
+}

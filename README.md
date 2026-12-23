@@ -831,6 +831,17 @@ the app says.
   construction. Wording is `content.js` `HUNTING.speciesIndex`; a species with units and no
   entry there stops the build. `/hunting/` names every list after its A-to-Z link. ItemList of
   the unit pages; no Event or season markup.
+- **Utah state fish records (SEO plan I12, 2026-12-23)**: `docs/fishing/records/`, drawn by
+  `build_pages.js` from `docs/data/ut/records.json`, which `scraper/build_records.py` reads
+  each day from Utah DWR's page "Record fish caught in Utah" (five tables: catch and keep,
+  catch and release, spearfishing, setline, archery). DWR's words in each cell; **anglers by
+  first name only** (Pete, 2026-10-04): last names and DWR's photo links are never stored. A
+  failed read or a changed page keeps yesterday's file (continue-on-error in refresh.yml). A
+  record's water links to its water page only when exactly one water page has that exact
+  name. No IGFA figure is shown (IGFA's site terms bar republishing); the page links IGFA's
+  public world record search. Wording is `content.js` `FISHING.records`; the "read" date is a
+  stamp the page-date hash leaves out. Tests: `scraper/test_records.py` (made-up names) and
+  the records block in `test_pages.js`.
 - **`docs/robots.txt`** is written by hand. Every crawler is allowed, AI search and
   answer engines and model-training crawlers included; only `/maps/` (the offline map
   files) is closed. Decision 2026-10-09: allow training too, because the rules are free

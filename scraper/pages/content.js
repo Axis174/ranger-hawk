@@ -107,6 +107,31 @@ const FISHING = {
     title: 'Utah fishing waters, A to Z | Ranger Hawk',
     description: 'Utah\'s fishing waters A to Z: every guidebook entry and community fishing water, with its county and a link to its rules where it has any.',
   },
+  /* /fishing/records/ (SEO plan I12, 2026-12-23), from docs/data/ut/records.json, which
+     scraper/build_records.py reads from Utah DWR's "Record fish caught in Utah" page. The
+     records table shows DWR's own words; anglers by first name only (Pete, 2026-10-04). No
+     IGFA figure appears: IGFA's site terms bar republishing its content, so the page links to
+     IGFA's public search instead (research/2026-12-21_seo/IGFA_LINKS_AND_TERMS_2026-12-23.md). */
+  records: {
+    path: '/fishing/records/',
+    label: 'Utah state fish records',
+    h1: 'Utah state fish records',
+    title: 'Utah state fish records, biggest fish caught | Ranger Hawk',
+    description: 'Utah DWR\'s state fish records by species, with weight, length, water and year: catch and keep, catch and release, spearfishing, setline and archery.',
+    lead: 'Utah DWR\'s {records} state fish records, as DWR lists them on its own page, in its five categories. Anglers are shown by first name only; DWR\'s page has the full entry and the photos.',
+    sizeHead: 'Size',
+    speciesHead: 'Species',
+    caughtBy: 'caught by',
+    waterNote: 'A water links to its Ranger Hawk page where exactly one Utah water has that name.',
+    worldH2: 'World records',
+    world: 'The International Game Fish Association (IGFA) keeps the world records for each species. To compare a Utah record with the world record, look the species up in IGFA\'s world record search.',
+    igfa: { href: 'https://igfa.org/member-services/world-record/search', label: 'IGFA world record search' },
+    applyH2: 'Have you caught a record fish?',
+    apply: 'Utah DWR\'s records page says: “Submit an application within 90 days of making the catch.”',
+    applyLink: 'Utah DWR\'s record fish page',
+    more: 'More Utah fishing',
+    source: 'Source: Utah DWR, Record fish caught in Utah, read {read}.',
+  },
   title: 'Utah fishing rules by water, limits, closures | Ranger Hawk',
   description: 'The rules for each Utah water, the statewide limits that apply, and every emergency change in force today, in Utah DWR’s words, readable with no signal.',
   h1: 'Utah fishing rules, water by water',

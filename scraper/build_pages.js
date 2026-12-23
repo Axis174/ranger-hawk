@@ -342,6 +342,33 @@ function directoryPages(site) {
 /* One list per big game species at /hunting/species/<slug>/: the unit pages whose hunt lists name that
    species (unitPages' species, the hunt lists' own labels), A to Z, in the app's species order
    (H_SPECIES in docs/units.js; test_pages.js fails if a hunt-list row names a species not in it). */
+/* Utah DWR's state fish records (docs/data/ut/records.json, written by scraper/build_records.py),
+   checked before a page is drawn from them: five categories, rows with a species, date, water and
+   a first name of one word (never a last name). Each record's water links to its water page only
+   when exactly one built water page has that name, letter case and spacing aside. */
+const RECORD_IDS = ['catch-and-keep', 'catch-and-release', 'spearfishing', 'setline', 'archery'];
+function recordsPage(waterDefs) {
+  let d;
+  try { d = readJson('records.json'); } catch (e) { throw new BuildError('docs/data/ut/records.json is missing or is not JSON: run python3 scraper/build_records.py'); }
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(d.checked || '') || !/^https:\/\/wildlife\.utah\.gov\//.test(d.url || '')) throw new BuildError('records.json has no checked date or no DWR address');
+  const ids = (d.categories || []).map(c => c.id);
+  if (ids.join() !== RECORD_IDS.join()) throw new BuildError('records.json has the categories ' + ids.join(', ') + ', not ' + RECORD_IDS.join(', '));
+  const key = n => String(n).toLocaleLowerCase('en-US').replace(/\s+/g, ' ').trim();
+  const byName = new Map();
+  for (const w of waterDefs.pages) byName.set(key(w.name), (byName.get(key(w.name)) || []).concat(w));
+  let rows = 0;
+  for (const c of d.categories) {
+    if (!c.title || !Array.isArray(c.rows) || !c.rows.length) throw new BuildError('records.json category ' + c.id + ' has no title or no records');
+    for (const r of c.rows) {
+      if (!r.species || !r.date || !r.water || !/^\S+$/.test(r.first || '')) throw new BuildError('records.json has a ' + c.id + ' record with no species, date or water, or an angler that is not one word');
+      const m = byName.get(key(r.water));
+      r.link = m && m.length === 1 ? m[0].path : null;
+      rows++;
+    }
+  }
+  return { path: C.FISHING.records.path, data: d, rows, linked: d.categories.reduce((n, c) => n + c.rows.filter(r => r.link).length, 0) };
+}
+
 const SPECIES_PATH = '/hunting/species/';
 function speciesPages(hunting, unitDefs) {
   const si = C.HUNTING.speciesIndex;
@@ -435,6 +462,7 @@ function build(options = {}) {
   const unitDefs = unitPages(hunting);
   const dirDefs = directoryPages(site);
   const speciesDefs = speciesPages(hunting, unitDefs);
+  const recDef = recordsPage(waterDefs);
   const indexes = [
     { key: 'fishing', hub: C.FISHING, c: C.FISHING.waterIndex, label: 'Every water', items: waterDefs.index },
     { key: 'hunting', hub: C.HUNTING, c: C.HUNTING.unitIndex, label: 'Every hunt unit', items: unitDefs.index },
@@ -524,7 +552,7 @@ ${items.join('\n')}
       main = `<div class="wrap page">
 <h1>${esc(fill(c.h1))}</h1>
 <p class="lead">${esc(fill(c.lead))}</p>
-${index ? `<p><a href="${esc(index.path)}">${esc(index.label)}</a></p>\n` : ''}${d.key === 'hunting' && speciesDefs.length ? linkList(C.HUNTING.speciesIndex.list, speciesDefs.map(p => `<li><a href="${esc(p.path)}">${esc(p.words.h1)}</a></li>`)) + '\n' : ''}${(c.sections || []).map(s => `<section>
+${index ? `<p><a href="${esc(index.path)}">${esc(index.label)}</a></p>\n` : ''}${d.key === 'fishing' ? `<p><a href="${esc(recDef.path)}">${esc(C.FISHING.records.label)}</a></p>\n` : ''}${d.key === 'hunting' && speciesDefs.length ? linkList(C.HUNTING.speciesIndex.list, speciesDefs.map(p => `<li><a href="${esc(p.path)}">${esc(p.words.h1)}</a></li>`)) + '\n' : ''}${(c.sections || []).map(s => `<section>
 <h2>${esc(fill(s.h2))}</h2>
 ${s.p.map(p => `<p>${esc(fill(p))}</p>`).join('\n')}
 </section>`).join('\n')}
@@ -661,6 +689,52 @@ ${linkList(si.others, others)}
       ld: [crumbs, itemList(p.words.h1, p.units.map(u => ({ name: u.name, url: SITE + u.path })))] }, rel), rel, main, 'hunting');
   }
 
+  /* ---- Utah state fish records (see recordsPage): DWR's five tables in DWR's words, the size
+     cell as DWR writes it, the water linked where one water page has its name, a first name only. */
+  const recRead = `read ${longDate(recDef.data.checked)}`;
+  {
+    const R = C.FISHING.records, rel = '../../', url = SITE + R.path;
+    const size = r => ['weight', 'length', 'girth'].filter(k => r[k]).map(k => (k === 'girth' ? 'girth ' : '') + r[k]).join(', ');
+    const water = r => r.link ? `<a href="${esc(r.link)}">${esc(r.water)}</a>` : esc(r.water);
+    const tables = recDef.data.categories.map(c => `<section>
+<h2>${esc(c.title)}</h2>
+<table class="flim">
+<thead><tr><th scope="col">${esc(R.speciesHead)}</th><th scope="col">${esc(R.sizeHead)}</th></tr></thead>
+<tbody>
+${c.rows.map(r => `<tr><td>${esc(r.species)}<br><span class="fdates">${water(r)}, ${esc(r.date)}, ${esc(R.caughtBy)} ${esc(r.first)}</span></td><td>${esc(size(r))}</td></tr>`).join('\n')}
+</tbody>
+</table>
+${c.notes.map(n => `<p class="fine">${esc(n)}</p>`).join('\n')}
+</section>`).join('\n');
+    const crumbs = { '@context': 'https://schema.org', '@type': 'BreadcrumbList', itemListElement: [
+      { '@type': 'ListItem', position: 1, name: 'Home', item: SITE + '/' },
+      { '@type': 'ListItem', position: 2, name: 'Fishing', item: SITE + C.FISHING.path },
+      { '@type': 'ListItem', position: 3, name: R.h1, item: url }] };
+    const more = [`<li><a href="${esc(C.FISHING.path)}">${esc(fill(C.FISHING.h1))}</a></li>`, `<li><a href="${esc(C.FISHING.waterIndex.path)}">${esc(C.FISHING.waterIndex.label)}</a></li>`];
+    const main = `<div class="wrap page">
+<h1>${esc(R.h1)}</h1>
+<p class="lead">${esc(R.lead.split('{records}').join(String(recDef.rows)))}</p>
+<p class="fine">${esc(R.waterNote)}</p>
+${tables}
+<section>
+<h2>${esc(R.worldH2)}</h2>
+<p>${esc(R.world)}</p>
+<p><a href="${esc(R.igfa.href)}" rel="noopener">${esc(R.igfa.label)}</a></p>
+</section>
+<section>
+<h2>${esc(R.applyH2)}</h2>
+<p>${esc(R.apply)} <a href="${esc(recDef.data.url)}" rel="noopener">${esc(R.applyLink)}</a></p>
+</section>
+${linkList(R.more, more)}
+<section>
+<h2>Sources</h2>
+<p class="fine">${esc(R.source.split('{read}').join(longDate(recDef.data.checked)))}</p>
+</section>
+<p class="cta"><a class="btn" href="${rel}">Open Ranger Hawk</a></p>
+</div>`;
+    out[fileOf(R.path)] = doc(staticHead({ title: R.title, description: R.description, canonical: url, ld: [crumbs] }, rel), rel, main, 'fishing');
+  }
+
   /* ---- one page per directory category (see directoryPages): the screen's own drawing of that
      category, then the other categories and the whole directory. Footer marks the directory. */
   for (const p of dirDefs) {
@@ -731,7 +805,7 @@ ${C.DISCLAIMER}
 ## Pages
 
 ${defs.map(d => `- [${d.label}](${SITE}${d.c.path}): ${desc(d)}`).join('\n')}
-${indexes.map(i => `- [${i.c.label}](${SITE}${i.c.path}): ${fill(i.c.description)}`).join('\n')}${speciesDefs.map(p => `\n- [${p.words.h1}](${SITE}${p.path}): ${fill(C.HUNTING.speciesIndex.description.split('{noun}').join(p.words.noun))}`).join('')}${dirDefs.map(p => `\n- [${p.words.h1}](${SITE}${p.path}): ${p.words.description}`).join('')}
+${indexes.map(i => `- [${i.c.label}](${SITE}${i.c.path}): ${fill(i.c.description)}`).join('\n')}${speciesDefs.map(p => `\n- [${p.words.h1}](${SITE}${p.path}): ${fill(C.HUNTING.speciesIndex.description.split('{noun}').join(p.words.noun))}`).join('')}${dirDefs.map(p => `\n- [${p.words.h1}](${SITE}${p.path}): ${p.words.description}`).join('')}${`\n- [${C.FISHING.records.label}](${SITE}${recDef.path}): ${C.FISHING.records.description}`}
 
 ## Sources
 
@@ -795,8 +869,8 @@ ${links.map(l => `<li><a href="${l.href}">${esc(l.label)}</a></li>`).join('\n')}
      It comes after every page is in out, the home page included, because it hashes them. */
   let pageDates;
   {
-    const entries = ['/'].concat(defs.map(d => d.c.path), indexes.map(i => i.c.path), waterDefs.pages.map(p => p.path), unitDefs.pages.map(p => p.path), speciesDefs.map(p => p.path), dirDefs.map(p => p.path));
-    const stamps = [`<p>Sources last checked ${human}.</p>`, `as of noon, ${asOf}`, `as of noon, ${longDate(hunting.date)}`];
+    const entries = ['/'].concat(defs.map(d => d.c.path), indexes.map(i => i.c.path), waterDefs.pages.map(p => p.path), unitDefs.pages.map(p => p.path), speciesDefs.map(p => p.path), dirDefs.map(p => p.path), [recDef.path]);
+    const stamps = [`<p>Sources last checked ${human}.</p>`, `as of noon, ${asOf}`, `as of noon, ${longDate(hunting.date)}`, recRead];
     const sha = text => crypto.createHash('sha256').update(stamps.reduce((t, stamp) => t.split(stamp).join('(date)'), text)).digest('hex').slice(0, 16);
     const prior = readPageDates(), today = fishing.date;
     pageDates = {};
@@ -869,7 +943,7 @@ ${entries.map(e => `${JSON.stringify(e)}: ${JSON.stringify(pageDates[e])}`).join
     fs.mkdirSync(path.dirname(f), { recursive: true });
     fs.writeFileSync(f, out[f].endsWith('\n') || f.endsWith('.webmanifest') ? out[f] : out[f] + '\n');
   }
-  return { counts, iso, date: fishing.date, fishing: waterDefs, hunting: unitDefs, species: speciesDefs, directory: dirDefs, pageDates, files: Object.keys(out).map(f => path.relative(ROOT, f)).sort() };
+  return { counts, iso, date: fishing.date, fishing: waterDefs, hunting: unitDefs, species: speciesDefs, directory: dirDefs, records: recDef, pageDates, files: Object.keys(out).map(f => path.relative(ROOT, f)).sort() };
 }
 
 function replaceRegion(html, start, end, inner) {
@@ -878,7 +952,7 @@ function replaceRegion(html, start, end, inner) {
   return html.slice(0, a + start.length) + '\n' + inner + '\n' + html.slice(b);
 }
 
-module.exports = { build, readPageDates, loadSite, loadFishing, fishingPages, loadUnits, unitPages, speciesPages, directoryPages, MIN_LISTINGS, utahDate, denverNoon, computeCounts, checkCounts, refreshDate, humanDate, BuildError };
+module.exports = { build, readPageDates, loadSite, loadFishing, fishingPages, loadUnits, unitPages, speciesPages, directoryPages, recordsPage, RECORD_IDS, MIN_LISTINGS, utahDate, denverNoon, computeCounts, checkCounts, refreshDate, humanDate, BuildError };
 
 if (require.main === module) {
   try {

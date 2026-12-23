@@ -67,6 +67,13 @@ jobs:
         run: python scraper/build_access_contacts.py
         continue-on-error: true
 
+      # Reads Utah DWR's record fish page for /fishing/records/ (anglers by first name only).
+      # A failed read, or a page without DWR's five record tables, keeps yesterday's file and
+      # does not fail the run.
+      - name: Rebuild state fish records
+        run: python scraper/build_records.py
+        continue-on-error: true
+
       - name: Rebuild calendar feed
         run: python scraper/build_calendar.py
 
@@ -137,6 +144,7 @@ jobs:
           node scraper/test_units.js
           python3 -m unittest scraper.test_access_contacts
           python3 -m unittest scraper.test_picks
+          python3 -m unittest scraper.test_records
           node scraper/test_picks.js
           node scraper/test_directory.js
 
