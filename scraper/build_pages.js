@@ -360,7 +360,7 @@ function recordsPage(waterDefs) {
   for (const c of d.categories) {
     if (!c.title || !Array.isArray(c.rows) || !c.rows.length) throw new BuildError('records.json category ' + c.id + ' has no title or no records');
     for (const r of c.rows) {
-      if (!r.species || !r.date || !r.water || !/^\S+$/.test(r.first || '')) throw new BuildError('records.json has a ' + c.id + ' record with no species, date or water, or an angler that is not one word');
+      if (!r.species || !r.date || !r.water || typeof r.first !== 'string' || !/^\S*$/.test(r.first)) throw new BuildError('records.json has a ' + c.id + ' record with no species, date or water, or an angler that is not one word or none');
       const m = byName.get(key(r.water));
       r.link = m && m.length === 1 ? m[0].path : null;
       rows++;
@@ -701,7 +701,7 @@ ${linkList(si.others, others)}
 <table class="flim">
 <thead><tr><th scope="col">${esc(R.speciesHead)}</th><th scope="col">${esc(R.sizeHead)}</th></tr></thead>
 <tbody>
-${c.rows.map(r => `<tr><td>${esc(r.species)}<br><span class="fdates">${water(r)}, ${esc(r.date)}, ${esc(R.caughtBy)} ${esc(r.first)}</span></td><td>${esc(size(r))}</td></tr>`).join('\n')}
+${c.rows.map(r => `<tr><td>${esc(r.species)}<br><span class="fdates">${water(r)}, ${esc(r.date)}${r.first ? `, ${esc(R.caughtBy)} ${esc(r.first)}` : ''}</span></td><td>${esc(size(r))}</td></tr>`).join('\n')}
 </tbody>
 </table>
 ${c.notes.map(n => `<p class="fine">${esc(n)}</p>`).join('\n')}

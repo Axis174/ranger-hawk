@@ -36,6 +36,7 @@ CATEGORIES = [
     ("archery", "Archery fishing records", ["Species", "Date", "Weight", "Length", "Girth", "Angler", "Location", "Photo"]),
 ]
 MIN_ROWS = {"catch-and-keep": 25, "catch-and-release": 25, "spearfishing": 10, "setline": 3, "archery": 1}
+MIN_TOTAL = 90  # DWR listed 109 on 2026-12-23; test_pages.js holds the same floor
 KEPT = {"Species": "species", "Date": "date", "Weight": "weight", "Length": "length", "Girth": "girth", "Location": "water"}
 
 
@@ -44,15 +45,24 @@ class RecordsError(Exception):
 
 
 def text(fragment):
-    """DWR's cell text: tags out, entities decoded, runs of white space made one space."""
+    """DWR's cell text: tags out, entities decoded, runs of white space made one space.
+    <sup> and <sub> come out with no space, so DWR's 8 <sup>1</sup>&frasl;<sub>12</sub> reads 8 1⁄12."""
+    fragment = re.sub(r"</?(?:sup|sub)\b[^>]*>", "", fragment)
     return re.sub(r"\s+", " ", html.unescape(re.sub(r"<[^>]+>", " ", fragment))).strip()
 
 
+TITLES = {"mr", "mrs", "ms", "miss", "dr"}
+
+
 def first_name(angler):
-    """The first word of DWR's angler cell, and nothing after it."""
+    """The first word of DWR's angler cell, and nothing after it. A leading title (Mr., Mrs.,
+    Ms., Miss, Dr.) is skipped when two or more words follow it; with one word after it, that
+    word is a last name, so the record keeps no name at all ("")."""
     words = angler.split()
     if not words:
         raise RecordsError("a record has no angler")
+    if words[0].rstrip(".").lower() in TITLES:
+        return words[1] if len(words) >= 3 else ""
     return words[0]
 
 
@@ -68,6 +78,13 @@ def section(page, heading):
 
 
 def parse(page):
+    known = {heading for _, heading, _ in CATEGORIES}
+    heads = list(re.finditer(r"<h2[^>]*>(.*?)</h2>", page, re.S))
+    for i, m in enumerate(heads):
+        heading = text(m.group(1))
+        upto = heads[i + 1].start() if i + 1 < len(heads) else len(page)
+        if heading not in known and "<table" in page[m.end():upto]:
+            raise RecordsError(f'DWR\'s page has a table under "{heading}", which this builder does not know')
     categories = []
     for cid, heading, columns in CATEGORIES:
         part = section(page, heading)
@@ -98,6 +115,9 @@ def parse(page):
         categories.append({"id": cid, "title": heading,
                            "columns": [KEPT[c] for c in columns if c in KEPT and c != "Location"],
                            "notes": [n for n in notes if n.startswith("*")], "rows": rows})
+    total = sum(len(c["rows"]) for c in categories)
+    if total < MIN_TOTAL:
+        raise RecordsError(f"DWR's page has {total} records, fewer than {MIN_TOTAL}")
     return categories
 
 

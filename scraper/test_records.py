@@ -31,15 +31,17 @@ def row(i, **over):
     return r
 
 
-def page(drop=None, columns=None, rows=None):
+def page(drop=None, columns=None, rows=None, extra=None):
     parts = ["<main><h1>Record fish caught in Utah</h1><p>Utah has some great fishing.</p>"]
     for cid, heading, cols in R.CATEGORIES:
         if cid == drop:
             continue
         if columns and cid == "catch-and-keep":
             cols = columns
-        n = (rows or {}).get(cid, R.MIN_ROWS[cid])
+        n = (rows or {}).get(cid, R.MIN_ROWS[cid] + 6)
         parts.append(table(heading, cols, [row(i) for i in range(n)], note=cid != "setline"))
+    if extra:
+        parts.append(table(extra, FULL, [row(0)]))
     parts.append('</main><footer><p>Follow us:</p></footer>')
     return "".join(parts)
 
@@ -76,6 +78,22 @@ class Parse(unittest.TestCase):
         with self.assertRaises(R.RecordsError):
             R.parse(page(rows={"catch-and-keep": 3}))
 
+    def test_sup_and_sub_fractions_read_as_dwr_prints_them(self):
+        p = page().replace('<td data-label="Girth">13"</td>', '<td data-label="Girth">8 <sup>1</sup>&frasl;<sub>12</sub>"</td>', 1)
+        self.assertEqual(R.parse(p)[0]["rows"][0]["girth"], "8 1⁄12\"")
+
+    def test_a_title_is_skipped_and_a_title_with_one_word_keeps_no_name(self):
+        self.assertEqual(R.first_name("Mrs. Pat Example"), "Pat")
+        self.assertEqual(R.first_name("Dr Lee Q. Sample"), "Lee")
+        self.assertEqual(R.first_name("Mrs. Example"), "")
+        self.assertEqual(R.first_name("Pat Example"), "Pat")
+
+    def test_a_sixth_table_or_too_few_records_in_all_stop(self):
+        with self.assertRaises(R.RecordsError):
+            R.parse(page(extra="Bowfishing records"))
+        with self.assertRaises(R.RecordsError):
+            R.parse(page(rows={c[0]: R.MIN_ROWS[c[0]] for c in R.CATEGORIES}))
+
     def test_a_row_with_no_angler_or_water_stops(self):
         bad = page().replace('<td data-label="Location">Sample Reservoir</td>', '<td data-label="Location"></td>', 1)
         with self.assertRaises(R.RecordsError):
@@ -91,7 +109,7 @@ class Build(unittest.TestCase):
         self.assertEqual((first["checked"], first["changed"]), ("2026-01-01", "2026-01-01"))
         same = R.build(page(), "2026-02-01", first)
         self.assertEqual((same["checked"], same["changed"]), ("2026-02-01", "2026-01-01"))
-        moved = R.build(page(rows={"archery": 2}), "2026-03-01", same)
+        moved = R.build(page(rows={"archery": 9}), "2026-03-01", same)
         self.assertEqual(moved["changed"], "2026-03-01")
 
     def test_a_failed_read_keeps_the_last_good_file(self):

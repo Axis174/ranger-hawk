@@ -1318,7 +1318,7 @@ if (C.DIRECTORY) {
   const waterPages = generated.pages, key = n => String(n).toLocaleLowerCase('en-US').replace(/\s+/g, ' ').trim();
   ok('records: records.json has DWR\'s five categories in DWR\'s order, from DWR\'s page', JSON.stringify(RECJ.categories.map(c => c.id)) === JSON.stringify(B.RECORD_IDS) &&
     RECJ.url === 'https://wildlife.utah.gov/fishing/records' && /^\d{4}-\d{2}-\d{2}$/.test(RECJ.checked) && /^\d{4}-\d{2}-\d{2}$/.test(RECJ.changed) && RECJ.changed <= RECJ.checked);
-  ok('records: every angler is one word (a first name), and records.json holds no photo or last-name field', rows.length >= 80 && rows.every(r => /^\S+$/.test(r.first) &&
+  ok('records: every angler is one word (a first name), and records.json holds no photo or last-name field', rows.length >= 90 && rows.every(r => typeof r.first === 'string' && /^\S*$/.test(r.first) && !/^(?:mr|mrs|ms|miss|dr)\.?$/i.test(r.first) &&
     Object.keys(r).every(k => ['species', 'date', 'weight', 'length', 'girth', 'water', 'first'].includes(k))) && !/images\/records|\.jpe?g|\.webp|angler"/i.test(JSON.stringify(RECJ)));
   ok('records: head names the page (title, description, canonical, robots)', h.includes(`<title>${esc(REC.title)}</title>`) && REC.title.length <= 60 &&
     h.includes(`<meta name="description" content="${esc(REC.description)}">`) && REC.description.length <= 155 && h.includes(`<link rel="canonical" href="${SITE}${REC.path}">`) && !/noindex/.test(h));
@@ -1330,7 +1330,7 @@ if (C.DIRECTORY) {
   }) && (h.match(/<tr><td>/g) || []).length === rows.length);
   ok('records: each row shows DWR\'s size words, the water, the date and the first name, nothing more', rows.every(r => {
     const size = ['weight', 'length', 'girth'].filter(k => r[k]).map(k => (k === 'girth' ? 'girth ' : '') + r[k]).join(', ');
-    return h.includes(`, ${esc(r.date)}, ${esc(REC.caughtBy)} ${esc(r.first)}</span></td><td>${esc(size)}</td></tr>`);
+    return h.includes(`, ${esc(r.date)}${r.first ? `, ${esc(REC.caughtBy)} ${esc(r.first)}` : ''}</span></td><td>${esc(size)}</td></tr>`);
   }));
   const linked = [...h.matchAll(/<span class="fdates"><a href="([^"]+)">([^<]*)<\/a>/g)].map(m => ({ href: m[1], name: unesc(m[2]) }));
   ok('records: a water links only to the one water page with its exact name, and every such water is linked', linked.length > 40 &&
