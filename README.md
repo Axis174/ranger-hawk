@@ -353,7 +353,7 @@ with the rest of the old cache, and with no signal and no kept copy the band sho
 colour. Nothing is fetched from an agency while the app runs.
 
 The photo rule is in CLAUDE.md (as Pete set it on 2026-12-15, widened on 2026-12-21 and
-2026-12-23): region-scale USGS aerial imagery, captioned with its source, in which no person,
+2026-12-23): region-scale USGS aerial imagery (public domain), captioned with its source, in which no person,
 vehicle or individual home can be made out; and landscape and wildlife photos that are Pete's
 own or free for this use (public domain from a U.S. agency, with the source confirmed on the
 agency's own page, or under a free licence that covers this use; never a paid licence),
@@ -380,7 +380,7 @@ is a single VP8 chunk:
 
 Signed-out Flickr offers 1024 px at most, so the full-size files for the three Flickr photos
 came from their Wikimedia Commons copies; the licence was read on the agency's Flickr page.
-The originals, the crop script, the alternates and every candidate turned down (with why) are
+The originals, the crop script, the alternates and the main candidates turned down (with why) are
 in `~/Documents/Hunt-2026/research/2026-12-23_backcountry-build/photos/` (`PHOTOS_sources.md`).
 To change a photo: confirm the licence and the region on the agency's own page, run the same
 checks, crop and encode to the same sizes, put the two files in `docs/img/photo/`, set the

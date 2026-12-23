@@ -339,7 +339,7 @@ async function run() {
     ok('forecast.js calls the slot once, so it is never inside a factor row or a card', (fx.match(/paidLink\(/g) || []).length === 1, String((fx.match(/paidLink\(/g) || []).length));
     ok('go.js has the two rows', /tab: 'privacy'/.test(go) && /tab: 'money'/.test(go));
     ok('index.html loads site.js after go.js', idx.indexOf('<script src="go.js"></script>\n<script src="site.js"></script>') > 0);
-    ok('sw.js is v59 and lists site.js and paid_links.json', /VERSION = 'ranger-hawk-v59'/.test(sw) && sw.indexOf("'./site.js'") > 0 && sw.indexOf("'./data/ut/paid_links.json'") > 0);
+    ok('sw.js is v60 and lists site.js and paid_links.json', /VERSION = 'ranger-hawk-v60'/.test(sw) && sw.indexOf("'./site.js'") > 0 && sw.indexOf("'./data/ut/paid_links.json'") > 0);
     const scripts = (idx.match(/<script\b[^>]*>/g) || []).filter(t => !/type="application\/ld\+json"/.test(t));   // the structured data in <head> is not an app script
     ok('index.html loads state.js first before app.js and sw.js lists it', scripts[0] === '<script src="state.js">' && scripts.indexOf('<script src="app.js">') > 0 && sw.indexOf("'./state.js'") > 0);
   }
@@ -478,9 +478,9 @@ async function run() {
     ok('band: each aerial caption names a place and says "USGS aerial"', B.BAND_SOURCE === 'USGS aerial' && regions.every(r => typeof B.BAND_PLACE[r] === 'string' && B.BAND_PLACE[r].length > 5 && B.BAND_PLACE[r].length + 14 <= 48 && !/USGS|aerial/i.test(B.BAND_PLACE[r])),
       regions.map(r => B.BAND_PLACE[r]).join(' | '));
     /* A photo's caption names the animal or the scene, then its credit; never a place. */
-    const placeWords = /Utah|Refuge|National|County|Monument|Wilderness|Reservoir|Wasatch|Uinta|Timpanogos|Moab|Zion|Bryce|Canyonlands|Arches|Capitol|Cedar|Flaming|Bear River|Ouray|Fish Springs|Dinosaur|Escalante|Henry|La Sal|Abajo/;
-    ok('band: only the five regions can have a photo, and each photo caption is "<what it shows> · <credit>", at most 52 characters, with no place in it',
-      photos.every(r => regions.includes(r) && typeof B.BAND_PHOTO[r] === 'string' && /^[A-Z][^·]{3,} · [^·]{3,}$/.test(B.BAND_PHOTO[r]) && B.BAND_PHOTO[r].length <= 52 && !placeWords.test(B.BAND_PHOTO[r])),
+    const placeWords = /Utah|Refuge|National|County|Monument|Wilderness|Reservoir|Wasatch|Uinta|Timpanogos|Moab|Zion|Bryce|Canyonlands|Arches|Capitol|Cedar|Flaming|Bear River|Ouray|Fish Springs|Dinosaur|Escalante|Henry|La Sal|Abajo|Parker|Willard|San Rafael|Swell|Buckhorn|Peak\b|Lake\b/;
+    ok('band: only the five regions can have a photo, and each photo caption is "<what it shows> · <credit>", at most 52 characters, with no place in it and no elk',
+      photos.every(r => regions.includes(r) && typeof B.BAND_PHOTO[r] === 'string' && /^[A-Z][^·]{3,} · [^·]{3,}$/.test(B.BAND_PHOTO[r]) && B.BAND_PHOTO[r].length <= 52 && !placeWords.test(B.BAND_PHOTO[r]) && !/\belk\b|wapiti/i.test(B.BAND_PHOTO[r])),
       photos.map(r => B.BAND_PHOTO[r]).join(' | '));
     /* Every file: WebP, the size cap, and no metadata at all: the RIFF chunks are image data only
        (VP8, VP8L, VP8X, ALPH), so no EXIF, XMP or colour profile rides along. */
@@ -494,6 +494,11 @@ async function run() {
     const pfiles = photos.flatMap(r => [['tall', 80], ['wide', 140]].map(([k, kb]) => ({ f: path.join(D, 'img', 'photo', `${r}-${k}.webp`), kb })));
     ok('band: each photo has a phone and a desktop crop, WebP with no EXIF, XMP or colour profile, at most 80 KB and 140 KB',
       pfiles.every(x => fs.existsSync(x.f) && clean(x.f) && fs.statSync(x.f).size <= x.kb * 1024), pfiles.filter(x => !fs.existsSync(x.f) || !clean(x.f) || fs.statSync(x.f).size > x.kb * 1024).map(x => path.basename(x.f) + ' ' + JSON.stringify(fs.existsSync(x.f) && chunks(x.f))).join());
+    /* and each is the size the CSS draws it at: 800 x 860 on a phone, 1600 x 900 on a wide screen (the VP8 frame header) */
+    const dims = f => { const b = fs.readFileSync(f); return b.slice(12, 16).toString() === 'VP8 ' && b[23] === 0x9d && b[24] === 0x01 && b[25] === 0x2a ? [b.readUInt16LE(26) & 0x3fff, b.readUInt16LE(28) & 0x3fff].join('x') : null; };
+    const sized = [...files, ...pfiles].filter(x => fs.existsSync(x.f));
+    ok('band: every phone crop is 800 x 860 and every desktop crop 1600 x 900', sized.length === files.length + pfiles.length && sized.every(x => dims(x.f) === (/-tall\.webp$/.test(x.f) ? '800x860' : '1600x900')),
+      sized.filter(x => dims(x.f) !== (/-tall\.webp$/.test(x.f) ? '800x860' : '1600x900')).map(x => path.basename(path.dirname(x.f)) + '/' + path.basename(x.f) + ' ' + dims(x.f)).join());
     const pdir = path.join(D, 'img', 'photo');
     ok('band: docs/img/photo holds only the photos band.js names', JSON.stringify(fs.existsSync(pdir) ? fs.readdirSync(pdir).sort() : []) === JSON.stringify(pfiles.map(x => path.basename(x.f)).sort()));
     ok('band: a region with a photo shows the photo, and a region without one its aerial', regions.every(r => { const p = B.bandPicture(r);
