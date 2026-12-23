@@ -549,9 +549,9 @@ for (const p of ALL_PAGES) {
     metaContent(html, 'property', 'og:image:width')[0] === String(dim.w) && metaContent(html, 'property', 'og:image:height')[0] === String(dim.h), JSON.stringify(dim));
   ok(n + 'og:image:alt is set', (metaContent(html, 'property', 'og:image:alt')[0] || '').startsWith('Ranger Hawk: the hawk head mark'));
   ok(n + 'charset utf-8 and the viewport tag', html.includes('<meta charset="utf-8">') && html.includes('<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">'));
-  ok(n + 'theme-color is the charcoal', metaContent(html, 'name', 'theme-color')[0] === '#2C2C2C');
+  ok(n + 'theme-color is the header\'s basalt', metaContent(html, 'name', 'theme-color')[0] === '#0D0F0B');
   ok(n + 'the icon links are there and the files exist', linkHrefs(html, 'icon').length >= 2 && linkHrefs(html, 'icon').every(h => exists(fileForUrl(new URL(h, new URL(p.url)).href))));
-  ok(n + 'the two font preloads', /<link rel="preload" href="[^"]*fonts\/ZillaSlab-700\.woff2" as="font" type="font\/woff2" crossorigin>/.test(html) && /<link rel="preload" href="[^"]*fonts\/PublicSans-var\.woff2" as="font" type="font\/woff2" crossorigin>/.test(html));
+  ok(n + 'the two font preloads', /<link rel="preload" href="[^"]*fonts\/BigShouldersDisplay-700-800\.woff2" as="font" type="font\/woff2" crossorigin>/.test(html) && /<link rel="preload" href="[^"]*fonts\/HankenGrotesk-400-700\.woff2" as="font" type="font\/woff2" crossorigin>/.test(html));
   const blocks = ldBlocks(html);
   let parsed = [];
   try { parsed = blocks.map(b => JSON.parse(b)); } catch (e) { ok(n + 'every JSON-LD block parses', false, e.message); }
@@ -611,7 +611,7 @@ for (const p of ALL_PAGES) {
     ['hunting/', 'fishing/', 'privacy/', 'how-ranger-hawk-makes-money/'].every(h => shell.includes('<a href="' + h + '">')));
   ok('index.html: nothing hides the shell block (no hidden, display:none, noscript, or style on it)', !/hidden|display\s*:\s*none|<noscript|style=/i.test(shell));
   ok('index.html: the old <title> and description are gone', (idx.match(/<title>/g) || []).length === 1 && metaContent(idx, 'name', 'description').length === 1);
-  ok('index.html: the existing tags stay outside the markers', ['<meta name="theme-color" content="#2C2C2C">', '<meta name="apple-mobile-web-app-capable" content="yes">', '<link rel="manifest" href="manifest.webmanifest">',
+  ok('index.html: the existing tags stay outside the markers', ['<meta name="theme-color" content="#0D0F0B">', '<meta name="apple-mobile-web-app-capable" content="yes">', '<link rel="manifest" href="manifest.webmanifest">',
     '<link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">', '<link rel="apple-touch-icon" href="icons/icon-180.png">', '<link rel="stylesheet" href="styles.css">']
     .every(t => idx.indexOf(t) > idx.indexOf('<!-- seo:end -->')));
   const srcs = [...idx.matchAll(/<script src="([^"]+)"><\/script>/g)].map(m => m[1]);
@@ -665,7 +665,7 @@ for (const p of ALL_PAGES) {
     }
   }
   ok('every same-site href and src in the built pages points at a file in docs/', bad.length === 0, bad.join('; '));
-  ok('page.css exists and the wordmark and fonts the pages preload exist', exists('page.css') && exists('icons/rangerhawk-wordmark.svg') && exists('fonts/ZillaSlab-700.woff2') && exists('fonts/PublicSans-var.woff2'));
+  ok('page.css exists and the wordmark and fonts the pages preload exist', exists('page.css') && exists('icons/rangerhawk-wordmark.svg') && exists('fonts/BigShouldersDisplay-700-800.woff2') && exists('fonts/HankenGrotesk-400-700.woff2'));
 }
 
 /* --------------------------------------------------------------- sitemap.xml */
@@ -753,7 +753,7 @@ for (const p of ALL_PAGES) {
   ok('manifest: description is the one-line description, plus lang and categories', m.description === C.ONE_LINE && m.lang === 'en-US' && JSON.stringify(m.categories) === JSON.stringify(['sports', 'navigation', 'travel']));
   ok('manifest: no "id" (the app keeps its identity)', !('id' in m));
   ok('manifest: key order kept, lang and categories follow description', JSON.stringify(keys) === JSON.stringify(['name', 'short_name', 'description', 'lang', 'categories', 'start_url', 'scope', 'display', 'orientation', 'background_color', 'theme_color', 'icons']), keys.join(','));
-  ok('manifest: start_url, scope, colours and the four icons are as they were', m.start_url === './index.html' && m.scope === './' && m.theme_color === '#2C2C2C' && m.background_color === '#2C2C2C' &&
+  ok('manifest: start_url, scope, colours and the four icons are as they were', m.start_url === './index.html' && m.scope === './' && m.theme_color === '#0D0F0B' && m.background_color === '#121510' &&
     m.icons.length === 4 && m.icons.every(i => exists(i.src)));
 }
 

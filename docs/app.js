@@ -827,7 +827,7 @@ function sheetDraw(code) {
       ${drawStats(h, draw.res)}
     </div>
     <table class="odds"><tr><th>Points</th><th>Applied</th><th>${bonus ? 'Bonus' : 'Drew'}</th>${bonus ? '<th>Random</th>' : ''}<th>Odds</th></tr>
-    ${rows.map(r => { const g = r[2] + r[3]; return `<tr${r[0] === pts ? ' class="me"' : ''}><td>${r[0]}</td><td>${r[1]}</td><td>${bonus ? r[2] : g}</td>${bonus ? `<td>${r[3]}</td>` : ''}<td>${!g ? '&mdash;' : g >= r[1] ? 'all' : '1 in ' + (r[1] / g).toFixed(1)}</td></tr>`; }).join('')}</table>
+    ${rows.map(r => { const g = r[2] + r[3]; return `<tr${r[0] === pts ? ' class="me"' : ''}><td>${r[0]}</td><td>${r[1]}</td><td>${bonus ? r[2] : g}</td>${bonus ? `<td>${r[3]}</td>` : ''}<td>${!g ? 'none' : g >= r[1] ? 'all' : '1 in ' + (r[1] / g).toFixed(1)}</td></tr>`; }).join('')}</table>
     <p class="fine" style="padding:10px 16px">${bonus
       ? 'Bonus-point hunt. Half the permits go straight to the applicants with the most points (the Bonus column). The other half are drawn at random, with one extra chance per point (the Random column), so anyone can draw.'
       : 'Preference-point hunt. Permits go to the applicants with the most points first, so below the cut-off line the odds are effectively zero and above it everyone draws.'}
@@ -849,7 +849,7 @@ function vSeasons() {
       <span class="pill"></span>
       <span><span class="t">${esc(x.s.name)}</span>
       <span class="s">${fmt(d0(x.s.start))} &ndash; ${fmt(d0(x.s.end))}</span></span>
-      <span class="v"><span class="state ${x.st.k}">${x.st.k === 'open' ? 'open' : x.st.k === 'soon' ? x.st.n + 'd' : '&mdash;'}</span></span></button>`).join('');
+      <span class="v"><span class="state ${x.st.k}">${x.st.k === 'open' ? 'open' : x.st.k === 'soon' ? x.st.n + 'd' : ''}</span></span></button>`).join('');
     h += `</div>`;
   }
   return h;
@@ -914,7 +914,7 @@ function vContacts() {
     <span class="v">${esc(c.phone)}</span></button>`).join('');
   h += `</div>`;
 
-  h += `<div class="sec-title">Walk-In Access &mdash; landowner contact required</div><div class="card">`;
+  h += `<div class="sec-title">Walk-In Access: landowner contact required</div><div class="card">`;
   if (typeof acList === 'function' && acList().length > 0) h += acList().map(entry => { const was = typeof acEarlier === 'function' && acEarlier(entry); return `<button class="row" data-ac="${esc(entry.ids[0])}" style="--g:var(--warn)"><span class="pill"></span>
     <span><span class="t">${esc(entry.name)}</span><span class="s">${esc(entry.county)} Co. &middot; ${esc(entry.program)}${was ? ' &middot; from UDWR\'s earlier listing' : ''}</span></span>
     <span class="v">${was ? 'check' : 'call'}<small>first</small></span></button>`; }).join('');
@@ -1012,16 +1012,44 @@ function sheetDeadline(d) {
 
 /* --------------------------------------------------------------- render --- */
 const TABS = [
-  ['today', 'Today', '<path d="M3 10h18M7 3v4M17 3v4"/><rect x="3" y="5" width="18" height="16" rx="2"/>'],
-  ['map', 'Map', '<path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2z"/><path d="M9 4v14M15 6v14"/>'],
+  ['today', 'Today', '<path fill-rule="evenodd" d="M4.6 15.2A7.4 7.4 0 0 1 19.4 15.2ZM8.4 12.9 16 10.8 15.3 12.8 9 13.6Z"/><path d="M1.8 16.9H22.2V19H1.8ZM6.5 20.6H17.5V22.3H6.5Z"/>'],
+  ['map', 'Map', '<path fill-rule="evenodd" d="M1.5 20.5 9 5.5 13.2 12.4 15.8 8.6 22.5 20.5ZM7.6 13.4 11.2 12.2 10.5 14.2Z"/>'],
   ['access', 'Access', '<path d="M12 21s7-6.2 7-11a7 7 0 1 0-14 0c0 4.8 7 11 7 11z"/><circle cx="12" cy="10" r="2.5"/>'],
-  ['fish', 'Fish', '<path d="M3 12c3-4.5 7-6 11-6 3 0 5.5 2.5 7 6-1.500 3.500-4 6-7 6-4 0-8-1.500-11-6z"/><path d="M3 7.500v9"/><circle cx="16" cy="11" r=".9"/>'],
+  ['fish', 'Fish', '<path fill-rule="evenodd" d="M1.8 12C5 6.8 11 6 16 9.2L21.6 5.4 20.2 12 21.6 18.6 16 14.8C11 18 5 17.2 1.8 12ZM5.6 10.7 9.2 10.1 8.6 11.6Z"/>'],
   ['cams', 'Cams', '<path d="M4 8h3l1.5-2h7L17 8h3a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13" r="3.2"/>'],
-  ['seasons', 'Hunt', '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>'],
+  ['seasons', 'Hunt', '<path d="M10.9 2.4C7.6 3.7 6.1 8.1 6.3 11.7 6.5 15.2 8.1 17.3 10.4 17.2 11.6 17.1 11.7 14.2 11.4 10.6ZM13.1 2.4C16.4 3.7 17.9 8.1 17.7 11.7 17.5 15.2 15.9 17.3 13.6 17.2 12.4 17.1 12.3 14.2 12.6 10.6ZM5.9 20.4A1.4 1.8 0 1 0 8.7 20.4 1.4 1.8 0 1 0 5.9 20.4ZM15.3 20.4A1.4 1.8 0 1 0 18.1 20.4 1.4 1.8 0 1 0 15.3 20.4Z"/>'],
   ['remind', 'Remind', '<path d="M18 8a6 6 0 1 0-12 0c0 7-2 8-2 8h16s-2-1-2-8"/><path d="M10.3 20a2 2 0 0 0 3.4 0"/>'],
   ['contacts', 'Contacts', '<path d="M4 4h14a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H4z"/><circle cx="11" cy="11" r="2.5"/><path d="M7.5 17c.8-1.7 2-2.5 3.5-2.5s2.7.8 3.5 2.5"/>'],
   ['forecast', 'Forecast', '<path d="M7 17a4 4 0 0 1-.5-8 5.5 5.5 0 0 1 10.6 1.5A3.5 3.5 0 0 1 17 17z"/><path d="M9 20l-1 2M13 20l-1 2"/>']
 ];
+/* The five on the bar are solid glyphs cut from the hawk head (the eye slit, the three trailing
+   streaks) and a mule deer track; a screen that only reaches the bar when go.js has not loaded
+   keeps its line icon (class ln). */
+const TAB_SOLID = ['today', 'map', 'fish', 'seasons'];
+const MENU_GLYPH = '<path d="M21.5 4.6V7.9L2.5 6.6ZM21.5 10.4V13.7L6 12.4ZM21.5 16.2V19.5L9.5 18.2Z"/>';
+const SUN_GLYPH = '<path d="M12 7.2A4.8 4.8 0 1 1 12 16.8 4.8 4.8 0 1 1 12 7.2ZM11 1.5H13V5H11ZM11 19H13V22.5H11ZM1.5 11H5V13H1.5ZM19 11H22.5V13H19ZM4.2 5.6 5.6 4.2 8.1 6.7 6.7 8.1ZM15.9 17.3 17.3 15.9 19.8 18.4 18.4 19.8ZM18.4 4.2 19.8 5.6 17.3 8.1 15.9 6.7ZM6.7 15.9 8.1 17.3 5.6 19.8 4.2 18.4Z"/>';
+
+/* The light reading mode, for the screens read in bright sun: Map, Fish and Hunt, with the
+   sheets they open. Today and the Menu screens stay dark. Until the hunter chooses, it follows
+   the phone (light when the phone is in light mode); the header button sets it either way and
+   this phone keeps the choice in localStorage ha.read ('light' or 'dark'). Nothing else is stored. */
+const READ_TABS = ['map', 'fish', 'seasons'];
+const READ_MQ = typeof matchMedia === 'function' ? matchMedia('(prefers-color-scheme: light)') : null;
+function readPref() { try { const v = localStorage.getItem('ha.read'); return v === 'light' || v === 'dark' ? v : null; } catch (e) { return null; /* private mode */ } }
+function readLight() { const p = readPref(); return p ? p === 'light' : !!(READ_MQ && READ_MQ.matches); }
+function applyReadMode() {
+  const on = READ_TABS.indexOf(tab) >= 0 && readLight();
+  if (document.documentElement) document.documentElement.setAttribute('data-theme', on ? 'light' : 'dark');
+  const b = $('readbtn');
+  if (b) { b.hidden = READ_TABS.indexOf(tab) < 0; b.setAttribute('aria-pressed', String(on)); }
+  return on;
+}
+function readToggle() {
+  try { localStorage.setItem('ha.read', readLight() ? 'dark' : 'light'); } catch (e) { /* private mode: nothing kept */ }
+  applyReadMode();
+}
+if (READ_MQ && READ_MQ.addEventListener) READ_MQ.addEventListener('change', () => applyReadMode());
+
 function renderChrome() {
   const on = anchorId();
   $('homesel').innerHTML = anchorsChosen().map(a =>
@@ -1037,13 +1065,16 @@ function renderChrome() {
   const badge = k => k === 'remind' && n ? `<span class="badge">${n}</span>` : '';
   $('tabs').innerHTML = onBar.map(([k, label, path]) =>
     `<button data-tab="${k}"${tab === k ? ' aria-current="page"' : ''}>
-      <span style="position:relative"><svg viewBox="0 0 24 24">${path}</svg>${badge(k)}</span>
+      <span style="position:relative"><svg viewBox="0 0 24 24"${TAB_SOLID.indexOf(k) < 0 ? ' class="ln"' : ''} aria-hidden="true">${path}</svg>${badge(k)}</span>
       <span>${label}</span></button>`).join('')
     + (hidden ? `<button data-go="1"${onBar.every(([k]) => k !== tab) ? ' aria-current="page"' : ''}>
-      <span style="position:relative"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg>${n && GO_BAR.indexOf('remind') < 0 ? `<span class="badge">${n}</span>` : ''}</span>
+      <span style="position:relative"><svg viewBox="0 0 24 24" aria-hidden="true">${MENU_GLYPH}</svg>${n && GO_BAR.indexOf('remind') < 0 ? `<span class="badge">${n}</span>` : ''}</span>
       <span>Menu</span></button>` : '');
   const ttl = { today: 'Today', map: 'Map', cams: 'Trail cameras', access: 'Access', fish: 'Fishing', seasons: 'Hunt', remind: 'Reminders', contacts: 'Contacts', towns: 'Home towns', privacy: 'Privacy', money: 'How Ranger Hawk makes money', forecast: 'Hunt forecast', picks: 'Picks', stories: 'Stories', directory: 'Outdoor directory' }[tab];
   if (tab === 'today') $('title').innerHTML = '<img src="icons/rangerhawk-wordmark.svg" alt="Ranger Hawk">'; else $('title').textContent = ttl;
+  const rb = $('readbtn');
+  if (rb && !rb.firstChild) rb.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true">${SUN_GLYPH}</svg>`;
+  applyReadMode();
 }
 function render() {
   if (typeof siteCount === 'function') siteCount(tab);   /* the visitor count: off unless COUNTER_CODE is set in site.js */
@@ -1063,8 +1094,9 @@ function render() {
 
 /* --------------------------------------------------------------- events --- */
 document.addEventListener('click', e => {
-  const t = e.target.closest('[data-tab],[data-anchor],[data-town],[data-pt],[data-season],[data-dl],[data-sp],[data-permit],[data-contact],[data-wia],[data-copy],[data-where],[data-mapsave],[data-landtoggle],[data-roadstoggle],[data-veh],[data-keytoggle],[data-terraintoggle],[data-lot],[data-gofind],[data-smode],[data-dgrp],[data-dsp],[data-dres],[data-dpts],[data-draw]');
+  const t = e.target.closest('[data-read],[data-tab],[data-anchor],[data-town],[data-pt],[data-season],[data-dl],[data-sp],[data-permit],[data-contact],[data-wia],[data-copy],[data-where],[data-mapsave],[data-landtoggle],[data-roadstoggle],[data-veh],[data-keytoggle],[data-terraintoggle],[data-lot],[data-gofind],[data-smode],[data-dgrp],[data-dsp],[data-dres],[data-dpts],[data-draw]');
   if (!t) { if (e.target.id === 'sheet') closeSheet(); return; }
+  if (t.dataset.read) { readToggle(); return; }
   if (t.dataset.tab) { tab = t.dataset.tab; query = ''; render(); window.scrollTo(0, 0); return; }
   if (t.dataset.anchor) { anchorSetMeasure(t.dataset.anchor); render(); return; }
   if (t.dataset.town) { if (typeof townTap === 'function') townTap(t.dataset.town); return; }

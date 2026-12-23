@@ -442,18 +442,20 @@ async function run() {
     }
   }
 
-  /* ---- the place band on Today (v59, look B): one USGS aerial per UDWR region, shipped with the
-     app, picked by the measuring town, captioned with the place and its source, cached by the worker
-     the first time it is shown and never part of the install. */
+  /* ---- the place band on Today (v59 brought the USGS aerial, v60 the photo slot): one picture per
+     UDWR region, shipped with the app, picked by the measuring town, captioned with what it shows and
+     its source, cached by the worker the first time it is shown and never part of the install. A
+     region with a photo shows it; any other shows its aerial. */
   {
     const D = path.join(ROOT, 'docs');
     const bandSrc = fs.readFileSync(path.join(D, 'band.js'), 'utf8');
-    const el = () => ({ attrs: {}, textContent: 'x', hidden: true, setAttribute(k, v) { this.attrs[k] = String(v); }, removeAttribute(k) { delete this.attrs[k]; } });
+    const el = () => ({ attrs: {}, props: {}, textContent: 'x', hidden: true, setAttribute(k, v) { this.attrs[k] = String(v); }, removeAttribute(k) { delete this.attrs[k]; },
+      style: { p: {}, setProperty(k, v) { this.p[k] = String(v); }, removeProperty(k) { delete this.p[k]; } } });
     const app = el(), cap = el();
-    const box = { document: { getElementById: id => ({ app, bandcap: cap }[id] || null) }, Object, String };
+    const box = { document: { getElementById: id => ({ app, bandcap: cap }[id] || null) }, Object, String, scrollY: 0 };
     vm.createContext(box);
-    vm.runInContext(bandSrc + '\n;this.B = { BAND_REGION, BAND_PLACE, BAND_SOURCE, placeBand };', box);
-    const B = box.B, regions = Object.keys(B.BAND_PLACE);
+    vm.runInContext(bandSrc + '\n;this.B = { BAND_REGION, BAND_PLACE, BAND_SOURCE, BAND_PHOTO, bandPicture, placeBand };', box);
+    const B = box.B, regions = Object.keys(B.BAND_PLACE), photos = Object.keys(B.BAND_PHOTO);
     const config = JSON.parse(fs.readFileSync(path.join(D, 'data', 'ut', 'config.json'), 'utf8'));
     ok('band: five regions, the five UDWR regions', JSON.stringify(regions.slice().sort()) === JSON.stringify(['central', 'northeastern', 'northern', 'southeastern', 'southern']), regions.join());
     ok('band: every home town in config.json has a region, and no region is named that has no picture',
@@ -473,50 +475,94 @@ async function run() {
     };
     const off = config.anchors.filter(a => !udwr(a.county).includes(B.BAND_REGION[a.id]));
     ok('band: each town\'s region is the one UDWR\'s property layer gives its county', !off.length, off.map(a => a.id + ' ' + a.county + ' ' + udwr(a.county).join('/')).join('; '));
-    ok('band: each caption names a place and says "USGS aerial"', B.BAND_SOURCE === 'USGS aerial' && regions.every(r => typeof B.BAND_PLACE[r] === 'string' && B.BAND_PLACE[r].length > 5 && B.BAND_PLACE[r].length + 14 <= 48 && !/USGS|aerial/i.test(B.BAND_PLACE[r])),
+    ok('band: each aerial caption names a place and says "USGS aerial"', B.BAND_SOURCE === 'USGS aerial' && regions.every(r => typeof B.BAND_PLACE[r] === 'string' && B.BAND_PLACE[r].length > 5 && B.BAND_PLACE[r].length + 14 <= 48 && !/USGS|aerial/i.test(B.BAND_PLACE[r])),
       regions.map(r => B.BAND_PLACE[r]).join(' | '));
-    const webp = f => { const b = fs.readFileSync(f); return b.slice(0, 4).toString() === 'RIFF' && b.slice(8, 12).toString() === 'WEBP'; };
+    /* A photo's caption names the animal or the scene, then its credit; never a place. */
+    const placeWords = /Utah|Refuge|National|County|Monument|Wilderness|Reservoir|Wasatch|Uinta|Timpanogos|Moab|Zion|Bryce|Canyonlands|Arches|Capitol|Cedar|Flaming|Bear River|Ouray|Fish Springs|Dinosaur|Escalante|Henry|La Sal|Abajo/;
+    ok('band: only the five regions can have a photo, and each photo caption is "<what it shows> · <credit>", at most 52 characters, with no place in it',
+      photos.every(r => regions.includes(r) && typeof B.BAND_PHOTO[r] === 'string' && /^[A-Z][^·]{3,} · [^·]{3,}$/.test(B.BAND_PHOTO[r]) && B.BAND_PHOTO[r].length <= 52 && !placeWords.test(B.BAND_PHOTO[r])),
+      photos.map(r => B.BAND_PHOTO[r]).join(' | '));
+    /* Every file: WebP, the size cap, and no metadata at all: the RIFF chunks are image data only
+       (VP8, VP8L, VP8X, ALPH), so no EXIF, XMP or colour profile rides along. */
+    const chunks = f => { const b = fs.readFileSync(f), out = []; if (b.slice(0, 4).toString() !== 'RIFF' || b.slice(8, 12).toString() !== 'WEBP') return null;
+      for (let i = 12; i + 8 <= b.length;) { const id = b.slice(i, i + 4).toString(), n = b.readUInt32LE(i + 4); out.push(id); i += 8 + n + (n & 1); } return out; };
+    const clean = f => { const c = chunks(f); return !!c && c.length > 0 && c.every(id => ['VP8 ', 'VP8L', 'VP8X', 'ALPH'].includes(id)); };
     const files = regions.flatMap(r => [['tall', 64], ['wide', 100]].map(([k, kb]) => ({ f: path.join(D, 'img', 'aerial', `${r}-${k}.webp`), kb })));
-    ok('band: each region has a phone and a desktop picture, WebP, at most 64 KB and 100 KB',
-      files.every(x => fs.existsSync(x.f) && webp(x.f) && fs.statSync(x.f).size <= x.kb * 1024), files.filter(x => !fs.existsSync(x.f) || fs.statSync(x.f).size > x.kb * 1024).map(x => path.basename(x.f)).join());
+    ok('band: each region has a phone and a desktop aerial, WebP with no metadata, at most 64 KB and 100 KB',
+      files.every(x => fs.existsSync(x.f) && clean(x.f) && fs.statSync(x.f).size <= x.kb * 1024), files.filter(x => !fs.existsSync(x.f) || !clean(x.f) || fs.statSync(x.f).size > x.kb * 1024).map(x => path.basename(x.f)).join());
     ok('band: docs/img/aerial holds only those ten pictures', JSON.stringify(fs.readdirSync(path.join(D, 'img', 'aerial')).sort()) === JSON.stringify(files.map(x => path.basename(x.f)).sort()));
+    const pfiles = photos.flatMap(r => [['tall', 80], ['wide', 140]].map(([k, kb]) => ({ f: path.join(D, 'img', 'photo', `${r}-${k}.webp`), kb })));
+    ok('band: each photo has a phone and a desktop crop, WebP with no EXIF, XMP or colour profile, at most 80 KB and 140 KB',
+      pfiles.every(x => fs.existsSync(x.f) && clean(x.f) && fs.statSync(x.f).size <= x.kb * 1024), pfiles.filter(x => !fs.existsSync(x.f) || !clean(x.f) || fs.statSync(x.f).size > x.kb * 1024).map(x => path.basename(x.f) + ' ' + JSON.stringify(fs.existsSync(x.f) && chunks(x.f))).join());
+    const pdir = path.join(D, 'img', 'photo');
+    ok('band: docs/img/photo holds only the photos band.js names', JSON.stringify(fs.existsSync(pdir) ? fs.readdirSync(pdir).sort() : []) === JSON.stringify(pfiles.map(x => path.basename(x.f)).sort()));
+    ok('band: a region with a photo shows the photo, and a region without one its aerial', regions.every(r => { const p = B.bandPicture(r);
+      return photos.includes(r) ? p.kind === 'photo' && p.tall === `img/photo/${r}-tall.webp` && p.wide === `img/photo/${r}-wide.webp` && p.caption === B.BAND_PHOTO[r]
+        : p.kind === 'aerial' && p.tall === `img/aerial/${r}-tall.webp` && p.wide === `img/aerial/${r}-wide.webp` && p.caption === B.BAND_PLACE[r] + ' · USGS aerial'; }));
     const css = fs.readFileSync(path.join(D, 'styles.css'), 'utf8');
-    const wide = css.slice(css.lastIndexOf('@media (min-width:700px){\n  #app{--band-fade'));
-    ok('band: styles.css draws each region\'s phone picture, and its desktop picture on a wide screen',
-      regions.every(r => css.indexOf(`#app[data-band="${r}"]{--band-img:url(img/aerial/${r}-tall.webp)}`) > 0 && wide.indexOf(`#app[data-band="${r}"]{--band-img:url(img/aerial/${r}-wide.webp)}`) > 0));
+    const wide = css.slice(css.indexOf('@media (min-width:700px){\n  #app[data-band]::before'));
+    ok('band: styles.css draws the phone crop on a phone and the desktop crop on a wide screen, from the two properties band.js sets',
+      /#app\[data-band\]::before\{[^}]*var\(--band-tall,none\) center top\/100% auto/.test(css) && wide.length > 0 && /var\(--band-wide,none\)/.test(wide.slice(0, 400)) && !/img\/(aerial|photo)\//.test(css));
+    ok('band: one grade for every picture, and the fade lands on the ground', /#app\[data-band\]::before\{[^}]*filter:saturate\(\.72\) contrast\(1\.06\) brightness\(\.9\)/.test(css) && /#191E16 80%/.test(css));
     const docsText = ['index.html', 'app.js', 'band.js', 'styles.css', 'sw.js'].map(f => fs.readFileSync(path.join(D, f), 'utf8')).join('\n');
-    ok('band: nothing in the app asks the National Map for anything', !/nationalmap\.gov/i.test(docsText));
+    ok('band: nothing in the app asks the National Map or an agency photo library for anything', !/nationalmap\.gov|npgallery|flickr|fws\.gov\/media|digitalmedia/i.test(docsText));
     const idx = fs.readFileSync(path.join(D, 'index.html'), 'utf8');
     ok('band: index.html has the caption, hidden until Today draws it, and loads band.js after app.js',
       idx.indexOf('<main><p class="band-cap" id="bandcap" hidden></p><div class="wrap" id="view">') > 0 && idx.indexOf('<script src="app.js"></script>\n<script src="band.js"></script>') > 0);
     ok('band: render() lights the band after drawing the header', /  renderChrome\(\);\n  if \(typeof placeBand === 'function'\) placeBand\(tab, anchorId\(\)\);/.test(fs.readFileSync(path.join(D, 'app.js'), 'utf8')));
 
+    const want = r => B.bandPicture(r);
     let r = B.placeBand('today', 'slc');
-    ok('band: Today from Salt Lake City shows Central, captioned', r === 'central' && app.attrs['data-band'] === 'central' && cap.textContent === 'Mount Timpanogos · USGS aerial' && cap.hidden === false, JSON.stringify([r, app.attrs, cap.textContent, cap.hidden]));
+    ok('band: Today from Salt Lake City shows Central, captioned, with both crops set', r === 'central' && app.attrs['data-band'] === 'central' && cap.textContent === want('central').caption && cap.hidden === false
+      && app.style.p['--band-tall'] === `url(${want('central').tall})` && app.style.p['--band-wide'] === `url(${want('central').wide})`, JSON.stringify([r, app.attrs, app.style.p, cap.textContent, cap.hidden]));
     r = B.placeBand('today', 'vrn');
-    ok('band: Today from Vernal shows Northeastern', r === 'northeastern' && app.attrs['data-band'] === 'northeastern' && cap.textContent === 'Flaming Gorge Reservoir · USGS aerial');
+    ok('band: Today from Vernal shows Northeastern', r === 'northeastern' && app.attrs['data-band'] === 'northeastern' && cap.textContent === want('northeastern').caption && app.style.p['--band-tall'] === `url(${want('northeastern').tall})`);
     r = B.placeBand('fish', 'vrn');
-    ok('band: any other screen clears the band and hides the caption', r === null && !('data-band' in app.attrs) && cap.textContent === '' && cap.hidden === true);
+    ok('band: any other screen clears the band, its pictures and the caption', r === null && !('data-band' in app.attrs) && !Object.keys(app.style.p).length && cap.textContent === '' && cap.hidden === true);
     B.placeBand('today', 'slc'); r = B.placeBand('today', 'nowhere');
     ok('band: a town with no region shows no band', r === null && !('data-band' in app.attrs) && cap.hidden === true);
     r = B.placeBand('today', null);
     ok('band: no town yet (the data has not loaded) shows no band', r === null && cap.hidden === true);
+    box.scrollY = 40; B.placeBand('today', 'slc');
+    ok('band: the header turns solid once the page has scrolled', 'data-scrolled' in app.attrs);
+    box.scrollY = 0; B.placeBand('today', 'slc');
+    ok('band: and sits on the picture at the top', !('data-scrolled' in app.attrs));
 
     /* The worker: the pictures are not in the install, are fetched the first time Today shows one,
        kept in the app's cache, and served from it with no signal. */
     const shell = swLoad(SW_SRC, swCaches({}), swNetwork('x')).shell;
-    ok('band: band.js is in SHELL and no picture is', shell.includes('./band.js') && !shell.some(u => /img\/aerial/.test(u)));
+    ok('band: band.js is in SHELL and no picture is', shell.includes('./band.js') && !shell.some(u => /img\/(aerial|photo)/.test(u)));
     const V = SW_SRC.match(/VERSION = '([^']+)'/)[1];
     const caches = swCaches({});
     const up = await swUpdate(SW_SRC, caches, swNetwork('net'));
-    const pic = './img/aerial/central-tall.webp';
-    ok('band: a fresh install downloads no picture', up.installed && !Object.keys(swDump(caches)[V] || {}).some(u => /img\/aerial/.test(u)));
+    const pic = './' + want('central').tall;
+    ok('band: a fresh install downloads no picture', up.installed && !Object.keys(swDump(caches)[V] || {}).some(u => /img\/(aerial|photo)/.test(u)));
     const first = await swGet(up.w, pic);
     await settle(); await settle();
     ok('band: the first view fetches the picture and the worker keeps it', first === 'net:' + swUrl(pic) && swDump(caches)[V][swUrl(pic)] === 'net:' + swUrl(pic));
     const offline = swLoad(SW_SRC, caches, swNetwork('none', { offline: true }));
     ok('band: with no signal the kept picture is served', await swGet(offline, pic) === 'net:' + swUrl(pic));
-    ok('band: with no signal a picture never shown is not there (the band falls back to its colour)', !/img\/aerial\/southern-tall/.test(Object.keys(swDump(caches)[V]).join()));
+    ok('band: with no signal a picture never shown is not there (the band falls back to its colour)', !/img\/(aerial|photo)\/southern-tall/.test(Object.keys(swDump(caches)[V]).join()));
+  }
+
+  /* ---- the light reading mode (v60): the app sets it with data-theme on Map, Fish and Hunt; the
+     website pages, which run no script, follow the phone with the same tokens in page.css. */
+  {
+    const D = path.join(ROOT, 'docs');
+    const css = fs.readFileSync(path.join(D, 'styles.css'), 'utf8'), pcss = fs.readFileSync(path.join(D, 'page.css'), 'utf8');
+    const block = (src, head) => { const i = src.indexOf(head); if (i < 0) return null; const j = src.indexOf('}', i); return src.slice(i + head.length, j).replace(/\s+/g, ''); };
+    const app = block(css, ':root[data-theme="light"]{'), page = block(pcss, '@media (prefers-color-scheme:light){:root{');
+    ok('read mode: styles.css and page.css carry the same light tokens', !!app && app === page, [app, page].join(' / '));
+    ok('read mode: styles.css has no colour-scheme media query (the app is dark unless it sets the light mode)', !/@media[^{]*prefers-color-scheme/.test(css));
+    const A = fs.readFileSync(path.join(D, 'app.js'), 'utf8');
+    ok('read mode: only Map, Fish and Hunt read light', /const READ_TABS = \['map', 'fish', 'seasons'\];/.test(A));
+    ok('read mode: the choice is kept in ha.read and nowhere else', (A.match(/ha\.read/g) || []).length === 3 && !/ha\.read/.test(fs.readFileSync(path.join(D, 'site.js'), 'utf8')));
+    const idx = fs.readFileSync(path.join(D, 'index.html'), 'utf8');
+    ok('read mode: index.html has the header button, hidden until a reading screen shows it', idx.indexOf('<button class="bar-read" id="readbtn" data-read="1" aria-label="Light reading mode" aria-pressed="false" hidden></button>') > 0);
+    /* lichen: defined once, and used by three rules: the main action and the first figure on Today, and the active tab */
+    const rules = css.replace(/\/\*[\s\S]*?\*\//g, '').split('}').map(r => r.trim()).filter(r => /var\(--lichen\)|#C9D443/i.test(r)).map(r => r.split('{').slice(-2)[0].trim());
+    ok('lichen marks only the main action and the first figure on Today, and the active tab',
+      JSON.stringify(rules) === JSON.stringify([':root', 'nav.tabs button[aria-current="page"]', '.lead .btn', '.t-facts .fact:first-child .v']) && (css.replace(/\/\*[\s\S]*?\*\//g, '').match(/#C9D443/gi) || []).length === 1, rules.join(' | '));
   }
 
   /* ---- the photo rule in CLAUDE.md (Pete, 2026-12-15): region-scale USGS aerial only. */

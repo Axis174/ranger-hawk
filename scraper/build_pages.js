@@ -391,8 +391,8 @@ function ogTags(t) {
   ].filter(Boolean);
 }
 const fontPreloads = rel => [
-  `<link rel="preload" href="${rel}fonts/ZillaSlab-700.woff2" as="font" type="font/woff2" crossorigin>`,
-  `<link rel="preload" href="${rel}fonts/PublicSans-var.woff2" as="font" type="font/woff2" crossorigin>`,
+  `<link rel="preload" href="${rel}fonts/BigShouldersDisplay-700-800.woff2" as="font" type="font/woff2" crossorigin>`,
+  `<link rel="preload" href="${rel}fonts/HankenGrotesk-400-700.woff2" as="font" type="font/woff2" crossorigin>`,
 ];
 
 /* rel is where the site root is from this page: "../" for /x/index.html, "/" for the 404 (served at any path). */
@@ -406,7 +406,7 @@ function staticHead(t, rel) {
     t.noindex ? '<meta name="robots" content="noindex">' : null,
     canonical ? `<link rel="canonical" href="${canonical}">` : null,
     ...ogTags({ title: t.title, description: t.description, url: canonical }),
-    '<meta name="theme-color" content="#2C2C2C">',
+    '<meta name="theme-color" content="#0D0F0B">',
     `<link rel="manifest" href="${rel}manifest.webmanifest">`,
     `<link rel="icon" href="${rel}favicon.ico" sizes="48x48">`,
     `<link rel="icon" type="image/svg+xml" href="${rel}icons/favicon.svg">`,

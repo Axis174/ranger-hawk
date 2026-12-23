@@ -20,8 +20,8 @@
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="favicon.ico" sizes="48x48">
 <link rel="icon" type="image/svg+xml" href="icons/favicon.svg">
-<link rel="preload" href="fonts/ZillaSlab-700.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="preload" href="fonts/PublicSans-var.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/BigShouldersDisplay-700-800.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/HankenGrotesk-400-700.woff2" as="font" type="font/woff2" crossorigin>
 <script type="application/ld+json">
 {
   "@context": "https://schema.org",
@@ -72,7 +72,7 @@
 }
 </script>
 <!-- seo:end -->
-<meta name="theme-color" content="#2C2C2C">
+<meta name="theme-color" content="#0D0F0B">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Ranger Hawk">
@@ -83,10 +83,11 @@
 </head>
 <body>
 <div id="app">
-  <div class="offline" id="offline" hidden>Offline &mdash; showing the last data this phone downloaded</div>
+  <div class="offline" id="offline" hidden>Offline: showing the last data this phone downloaded</div>
   <header class="bar">
     <div class="bar-in">
       <h1 id="title">Today</h1>
+      <button class="bar-read" id="readbtn" data-read="1" aria-label="Light reading mode" aria-pressed="false" hidden></button>
       <div class="homesel" id="homesel" role="group" aria-label="Which town to measure from"></div>
     </div>
   </header>
