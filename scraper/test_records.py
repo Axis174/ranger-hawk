@@ -88,6 +88,19 @@ class Parse(unittest.TestCase):
         self.assertEqual(R.first_name("Mrs. Example"), "")
         self.assertEqual(R.first_name("Pat Example"), "Pat")
 
+    def test_a_last_name_first_cell_stops(self):
+        for cell in ("Example, Pat", "Example,Pat", "Mrs. Example, Pat Q."):
+            with self.assertRaises(R.RecordsError):
+                R.first_name(cell)
+        with self.assertRaises(R.RecordsError):
+            R.parse(page().replace("Pat0 Q. Example0", "Example0, Pat0", 1))
+
+    def test_a_word_the_page_tests_stop_on_keeps_the_old_file_instead(self):
+        with self.assertRaises(R.RecordsError):
+            R.parse(page().replace("* No longer accepting", "* Certified scale needed; no longer accepting", 1))
+        with self.assertRaises(R.RecordsError):
+            R.parse(page().replace("Sample Reservoir", "Officially Sample Reservoir", 1))
+
     def test_a_sixth_table_or_too_few_records_in_all_stop(self):
         with self.assertRaises(R.RecordsError):
             R.parse(page(extra="Bowfishing records"))

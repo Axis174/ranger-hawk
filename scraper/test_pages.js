@@ -1329,11 +1329,13 @@ if (C.DIRECTORY) {
     return JSON.stringify(got) === JSON.stringify(c.rows.map(r => r.species));
   }) && (h.match(/<tr><td>/g) || []).length === rows.length);
   ok('records: each row shows DWR\'s size words, the water, the date and the first name, nothing more', rows.every(r => {
-    const size = ['weight', 'length', 'girth'].filter(k => r[k]).map(k => (k === 'girth' ? 'girth ' : '') + r[k]).join(', ');
+    const size = ['weight', 'length', 'girth'].filter(k => r[k]).map(k => (k === 'girth' ? 'girth ' : '') + r[k]).join(', ').replace(/ (?=[\u00bc-\u00be\u2150-\u215e]|\d+\u2044\d)/g, '\u00a0');
     return h.includes(`, ${esc(r.date)}${r.first ? `, ${esc(REC.caughtBy)} ${esc(r.first)}` : ''}</span></td><td>${esc(size)}</td></tr>`);
   }));
+  ok('records: no size can break between a whole number and its fraction', !/\d [\u00bc-\u00be\u2150-\u215e]|\d \d+\u2044\d/.test(h) && /\d\u00a0[\u00bc-\u00be]/.test(h));
+  ok('records: build_records.py refuses the same words this file\'s wording sweep stops on', fs.readFileSync(path.join(ROOT, 'scraper', 'build_records.py'), 'utf8').includes('SWEPT = re.compile(r"' + WORDS.source + '", re.I)'));
   const linked = [...h.matchAll(/<span class="fdates"><a href="([^"]+)">([^<]*)<\/a>/g)].map(m => ({ href: m[1], name: unesc(m[2]) }));
-  ok('records: a water links only to the one water page with its exact name, and every such water is linked', linked.length > 40 &&
+  ok('records: a water links only to the one water page with its exact name, and every such water is linked', linked.length === rows.filter(r => waterPages.filter(w => key(w.name) === key(r.water)).length === 1).length &&
     linked.every(l => { const m = waterPages.filter(w => key(w.name) === key(l.name)); return m.length === 1 && m[0].path === l.href; }) &&
     rows.every(r => { const m = waterPages.filter(w => key(w.name) === key(r.water)); return (m.length === 1) === h.includes(`<span class="fdates"><a href="${m.length === 1 ? m[0].path : '-'}">${esc(r.water)}</a>`); }), linked.length + ' linked');
   ok('records: DWR\'s footnotes under their tables, word for word, and only those', RECJ.categories.every(c => c.notes.every(n => n.startsWith('*') &&

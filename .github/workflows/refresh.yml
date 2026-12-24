@@ -69,10 +69,11 @@ jobs:
 
       # Reads Utah DWR's record fish page for /fishing/records/ (anglers by first name only).
       # A failed read, or a page without DWR's five record tables, keeps yesterday's file and
-      # does not fail the run.
+      # does not fail the run; so does a page with a word the page tests stop on.
       - name: Rebuild state fish records
         run: python scraper/build_records.py
         continue-on-error: true
+        timeout-minutes: 5
 
       - name: Rebuild calendar feed
         run: python scraper/build_calendar.py

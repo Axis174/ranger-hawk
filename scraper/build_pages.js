@@ -694,7 +694,8 @@ ${linkList(si.others, others)}
   const recRead = `read ${longDate(recDef.data.checked)}`;
   {
     const R = C.FISHING.records, rel = '../../', url = SITE + R.path;
-    const size = r => ['weight', 'length', 'girth'].filter(k => r[k]).map(k => (k === 'girth' ? 'girth ' : '') + r[k]).join(', ');
+    const size = r => ['weight', 'length', 'girth'].filter(k => r[k]).map(k => (k === 'girth' ? 'girth ' : '') + r[k]).join(', ')
+      .replace(/(\d) (?=[\u00bc-\u00be\u2150-\u215e]|\d+[\u2044\/]\d)/g, '$1\u00a0');   // 23 ½ never breaks into a bare 23 on a phone
     const water = r => r.link ? `<a href="${esc(r.link)}">${esc(r.water)}</a>` : esc(r.water);
     const tables = recDef.data.categories.map(c => `<section>
 <h2>${esc(c.title)}</h2>

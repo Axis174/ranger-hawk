@@ -51,6 +51,12 @@ def text(fragment):
     return re.sub(r"\s+", " ", html.unescape(re.sub(r"<[^>]+>", " ", fragment))).strip()
 
 
+# Words the pages' wording sweep (scraper/test_pages.js, WORDS) stops the whole refresh on. If DWR ever
+# prints one here, this builder refuses the page instead, so the last good file stays and the daily
+# refresh, fishing notices included, still goes out. Keep the two lists the same.
+SWEPT = re.compile(r"\b(official(?:ly)?|verified|licensed|endorsed|certified|guarantee[ds]?)\b", re.I)
+
+
 TITLES = {"mr", "mrs", "ms", "miss", "dr"}
 
 
@@ -61,9 +67,12 @@ def first_name(angler):
     words = angler.split()
     if not words:
         raise RecordsError("a record has no angler")
-    if words[0].rstrip(".").lower() in TITLES:
-        return words[1] if len(words) >= 3 else ""
-    return words[0]
+    word = words[0]
+    if word.rstrip(".").lower() in TITLES:
+        word = words[1] if len(words) >= 3 else ""
+    if "," in word:  # "Last, First": the first word would be the last name
+        raise RecordsError("an angler cell has a comma in its first word, so its first word may be a last name")
+    return word
 
 
 def section(page, heading):
@@ -112,6 +121,9 @@ def parse(page):
         if len(rows) < MIN_ROWS[cid]:
             raise RecordsError(f'"{heading}" has {len(rows)} records, fewer than {MIN_ROWS[cid]}')
         notes = [text(p) for p in re.findall(r"<p[^>]*>(.*?)</p>", after, re.S)]
+        for t in [n for n in notes if n.startswith("*")] + [v for r in rows for v in r.values()]:
+            if SWEPT.search(t):
+                raise RecordsError(f'"{heading}" has the word "{SWEPT.search(t).group(0)}", which the page tests stop on: a person reads it first')
         categories.append({"id": cid, "title": heading,
                            "columns": [KEPT[c] for c in columns if c in KEPT and c != "Location"],
                            "notes": [n for n in notes if n.startswith("*")], "rows": rows})
