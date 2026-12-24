@@ -139,7 +139,7 @@ const SMALL = { _note: 'fixture', checked: '2026-12-15',
     let h = await A.go('directory'), t = strip(h);
     ok('the title is Outdoor directory', A.elements.title.textContent === 'Outdoor directory', A.elements.title.textContent);
     ok('the intro says free, not paid, not an endorsement, and to check with them', /Businesses and public agencies that serve hunters and anglers in Utah\. Every listing is free: none is paid, and a listing is not an endorsement\./.test(t) && /check licences, prices and dates with them/.test(t), t.slice(0, 400));
-    ok('the checked date reads in words', /Listings last checked 15 December 2026\./.test(t), t.slice(0, 400));
+    ok('the checked date reads in words', /Listings checked on or after 15 December 2026\./.test(t), t.slice(0, 400));
     ok('three valid listings are drawn; http, a bad id and an unknown category are not', (h.match(/class="row"/g) || []).length === 3 && h.indexOf('plain.example') < 0 && h.indexOf('badid.example') < 0 && h.indexOf('stray.example') < 0, (h.match(/class="row"/g) || []).length);
     ok('listings are A-Z within a category', h.indexOf('Alpha Guides') < h.indexOf('Zeta Outfitters'));
     ok('a listing shows town, county and tags', /Kamas, Summit County · elk, mule deer/.test(t), t);

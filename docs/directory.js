@@ -75,7 +75,7 @@ function dirSection(c, items) {
 
 function dirIntro(d) {
   return `<div class="card"><div class="card-b"><p class="note">Businesses and public agencies that serve hunters and anglers in Utah. Every listing is free: none is paid, and a listing is not an endorsement. Each one links to the business's or agency's own page, so check licences, prices and dates with them.</p>
-    ${d && d.checked ? `<p class="note">Listings last checked ${esc(dirDate(d.checked))}.</p>` : ''}</div></div>`;
+    ${d && d.checked ? `<p class="note">Listings checked on or after ${esc(dirDate(d.checked))}.</p>` : ''}</div></div>`;
 }
 function dirDate(s) {
   const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(s || ''));

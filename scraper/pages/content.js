@@ -225,13 +225,13 @@ const DIRECTORY = {
       description: 'Utah public shooting ranges, including the ones Utah DWR runs, listed free and linked to each range’s own page.' },
     shop: { slug: 'archery-and-sporting-goods', noun: 'archery, fly and sporting goods shops',
       h1: 'Utah archery and sporting goods shops', title: 'Utah archery and sporting goods shops | Ranger Hawk',
-      description: 'Utah bow shops, fly and tackle shops, and hunting and fishing stores, listed free and linked to their own sites. A listing is not an endorsement.' },
+      description: 'Utah bow shops, fly and tackle shops, and hunting or fishing stores, listed free and linked to their own sites. A listing is not an endorsement.' },
     hunter_education: { slug: 'hunter-education', noun: 'listings for hunter education',
       h1: 'Utah hunter education', title: 'Utah hunter education courses and field days | Ranger Hawk',
       description: 'Utah hunter education: Utah DWR’s own courses and places that host classes or field days, listed free, with DWR’s rule in its own words.' },
     dog_trainer: { slug: 'gun-dog-trainers', noun: 'gun dog trainers and clubs',
       h1: 'Utah gun dog trainers and clubs', title: 'Utah gun dog trainers and clubs | Ranger Hawk',
-      description: 'Utah trainers for pointing dogs, flushing dogs and retrievers, listed free and linked to their own sites. A listing is not an endorsement.' },
+      description: 'Utah trainers for pointing dogs, flushing dogs and retrievers, and a field-trial club, listed free and linked to their own sites. A listing is not an endorsement.' },
   },
 };
 
