@@ -1,6 +1,7 @@
 /* Ranger Hawk - Directory (v58): businesses and public agencies that serve hunters and anglers
    in Utah, listed free: outfitters and guides, game processors, taxidermists, cabins and lodges,
-   gear rentals, pack trips and shooting ranges. (No meat-donation section: no Utah program's own
+   gear rentals, pack trips, shooting ranges, archery and sporting goods shops, hunter education
+   and gun dog trainers. (No meat-donation section: no Utah program's own
    page says it takes hunters' wild game, and the Utah Food Bank lists wild game among what it
    cannot accept, 2026-12-15.)
 

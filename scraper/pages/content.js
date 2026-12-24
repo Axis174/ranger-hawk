@@ -182,7 +182,7 @@ const MONEY = {
 const DIRECTORY = {
   path: '/directory/',
   title: 'Utah outdoor directory: outfitters, guides, processors, cabins | Ranger Hawk',
-  description: 'Utah outfitters, fishing guides, game processors, taxidermists, cabins, lodges, rentals, pack trips and shooting ranges, listed free.',
+  description: 'Utah outfitters, fishing guides, game processors, taxidermists, cabins, lodges, rentals, shops, hunter education and dog trainers, listed free.',
   /* One page per category (SEO run, 2026-12-21; BACKLOG M2), at /directory/<slug>/, drawn by the
      directory screen's own code (docs/directory.js). Keyed by the category id in directory.json.
      A category with listings and no entry here stops the build; a category with fewer than
@@ -223,6 +223,15 @@ const DIRECTORY = {
     shooting_range: { slug: 'shooting-ranges', noun: 'shooting ranges',
       h1: 'Utah shooting ranges', title: 'Utah shooting ranges | Ranger Hawk',
       description: 'Utah public shooting ranges, including the ones Utah DWR runs, listed free and linked to each range’s own page.' },
+    shop: { slug: 'archery-and-sporting-goods', noun: 'archery, fly and sporting goods shops',
+      h1: 'Utah archery and sporting goods shops', title: 'Utah archery and sporting goods shops | Ranger Hawk',
+      description: 'Utah bow shops, fly and tackle shops, and hunting and fishing stores, listed free and linked to their own sites. A listing is not an endorsement.' },
+    hunter_education: { slug: 'hunter-education', noun: 'listings for hunter education',
+      h1: 'Utah hunter education', title: 'Utah hunter education courses and field days | Ranger Hawk',
+      description: 'Utah hunter education: Utah DWR’s own courses and places that host classes or field days, listed free, with DWR’s rule in its own words.' },
+    dog_trainer: { slug: 'gun-dog-trainers', noun: 'gun dog trainers and clubs',
+      h1: 'Utah gun dog trainers and clubs', title: 'Utah gun dog trainers and clubs | Ranger Hawk',
+      description: 'Utah trainers for pointing dogs, flushing dogs and retrievers, listed free and linked to their own sites. A listing is not an endorsement.' },
   },
 };
 

@@ -1109,8 +1109,8 @@ if (C.DIRECTORY) {
   ok('directory pages: a category with fewer than ' + DIR_MIN + ' listings gets no page', B.directoryPages({ directoryCats: [fake('outfitter', DIR_MIN - 1)] }).length === 0);
   ok('directory pages: a category at the minimum gets its page', B.directoryPages({ directoryCats: [fake('outfitter', DIR_MIN)] }).length === 1);
   let stopped = '';
-  try { B.directoryPages({ directoryCats: [fake('dog_trainer', DIR_MIN)] }); } catch (e) { stopped = e instanceof B.BuildError ? e.message : ''; }
-  ok('directory pages: a category with listings and no wording in content.js stops the build, naming it', /"dog_trainer"/.test(stopped) && /DIRECTORY\.categories/.test(stopped), stopped);
+  try { B.directoryPages({ directoryCats: [fake('no_such_category', DIR_MIN)] }); } catch (e) { stopped = e instanceof B.BuildError ? e.message : ''; }
+  ok('directory pages: a category with listings and no wording in content.js stops the build, naming it', /"no_such_category"/.test(stopped) && /DIRECTORY\.categories/.test(stopped), stopped);
 
   /* A stale category page (a renamed slug) is removed; other files in its folder and the directory page stay. */
   const dirRoot = path.join(DOCS, 'directory');
