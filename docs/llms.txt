@@ -17,7 +17,7 @@ Ranger Hawk is an independent app. It is not part of, or endorsed by, the Utah D
 - [About](https://rangerhawk.com/about/): Why Ranger Hawk exists, what its mark stands for, and what it does not do: book trips or charge for a rule.
 - [Privacy](https://rangerhawk.com/privacy/): What Ranger Hawk keeps on your phone, what leaves it, and whether visits are counted.
 - [How Ranger Hawk makes money](https://rangerhawk.com/how-ranger-hawk-makes-money/): How Ranger Hawk may earn money, how paid links are marked, and what always stays free: the rules.
-- [Outdoor directory](https://rangerhawk.com/directory/): Utah outfitters, fishing guides, game processors, taxidermists, cabins, lodges, rentals, pack trips and shooting ranges, listed free.
+- [Outdoor directory](https://rangerhawk.com/directory/): Utah outfitters, fishing guides, game processors, taxidermists, cabins, lodges, rentals, shops, hunter education and dog trainers, listed free.
 - [Every water, A to Z](https://rangerhawk.com/fishing/waters/): Utah's fishing waters A to Z: every guidebook entry and community fishing water, with its county and a link to its rules where it has any.
 - [Every hunt unit, A to Z](https://rangerhawk.com/hunting/units/): Utah DWR's big game hunt boundary units, A to Z. Each unit on a 2026 hunt list has a page with its boundary description, seasons and hunts.
 - [Utah deer hunt units](https://rangerhawk.com/hunting/species/deer/): Utah big game hunt units a 2026 Utah DWR hunt list names for deer, A to Z, each linked to its boundary description and hunts.
@@ -37,6 +37,9 @@ Ranger Hawk is an independent app. It is not part of, or endorsed by, the Utah D
 - [Utah lodges, guest ranches and cabins](https://rangerhawk.com/directory/lodges-and-cabins/): Utah lodges, guest ranches and cabin resorts, listed free and linked to their own websites. A listing is not an endorsement.
 - [Utah boat, UTV and ATV rentals](https://rangerhawk.com/directory/gear-rentals/): Utah boat, pontoon, kayak, UTV and ATV rentals, listed free and linked to their own sites. A listing is not an endorsement.
 - [Utah shooting ranges](https://rangerhawk.com/directory/shooting-ranges/): Utah public shooting ranges, including the ones Utah DWR runs, listed free and linked to each range’s own page.
+- [Utah archery and sporting goods shops](https://rangerhawk.com/directory/archery-and-sporting-goods/): Utah bow shops, fly and tackle shops, and hunting or fishing stores, listed free and linked to their own sites. A listing is not an endorsement.
+- [Utah hunter education](https://rangerhawk.com/directory/hunter-education/): Utah hunter education: Utah DWR’s own courses and places that host classes or field days, listed free, with DWR’s rule in its own words.
+- [Utah gun dog trainers and clubs](https://rangerhawk.com/directory/gun-dog-trainers/): Utah trainers for pointing dogs, flushing dogs and retrievers, and a field-trial club, listed free with links. A listing is not an endorsement.
 - [Utah state fish records](https://rangerhawk.com/fishing/records/): Utah DWR's state fish records by species, with weight, length, water and year: catch and keep, catch and release, spearfishing, setline and archery.
 
 ## Sources

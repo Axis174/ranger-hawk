@@ -805,12 +805,12 @@ for (const p of ALL_PAGES) {
 /* ------------------------------------------------------------- wording sweep */
 {
   const NEGATION = 'not part of, or endorsed by';   // the disclaimer; the FAQ answers say it without the comma and are allowed the same way
-  /* An agency's own sentence in a directory note (directory.json: DWR's words between curly quotes) may say
-     "licensed", as UDWR's rules may. Only that exact note, printed as a note with its link, is set aside. */
-  const NOTE_QUOTES = (C.DIRECTORY ? DIRJ.categories : []).flatMap(c => c.notes || [])
-    .filter(x => /^(DWR|Forest Service)\b[^\u201c]*: \u201c[^\u201c\u201d]+\u201d$/.test(x.text) && /^https:\/\/(wildlife\.utah\.gov|www\.fs\.usda\.gov)\//.test(x.url || ''))
-    .map(x => `<li class="note">${esc(x.text)} <a href="${esc(x.url)}"`);
-  const withoutNoteQuotes = html => NOTE_QUOTES.reduce((h, q) => h.split(q).join('<li class="note">[agency note] <a href=""'), html);
+  /* DWR's own sentence on its Trial Hunting Program (a note in directory.json) says "licensed", as UDWR's rules
+     may. Only that sentence, word for word in its quotes and followed by its link, is set aside; the note's own
+     lead-in and every other note are swept. A new agency sentence with one of these words is added here by hand. */
+  const NOTE_QUOTES = [['This program allows anyone 12 years of age or older to try hunting for a few years \u2014 while accompanied by a licensed hunter over the age of 21 \u2014 before taking a Hunter Education course.', 'https://wildlife.utah.gov/trialhunting']]
+    .map(([s, u]) => `\u201c${esc(s)}\u201d <a href="${esc(u)}"`);
+  const withoutNoteQuotes = html => NOTE_QUOTES.reduce((h, q) => h.split(q).join('[agency sentence] <a href=""'), html);
   const sources = [];
   const walk = (v, p) => { if (typeof v === 'string') sources.push(['content.js ' + p, v]); else if (Array.isArray(v)) v.forEach((x, i) => walk(x, p + '[' + i + ']')); else if (v && typeof v === 'object') Object.keys(v).forEach(k => walk(v[k], p + '.' + k)); };
   walk(C, '');
@@ -818,12 +818,13 @@ for (const p of ALL_PAGES) {
   FISH_FILES.forEach(f => sources.push([f, withoutQuotedRules(read(f))]));
   UNIT_FILES.forEach(f => sources.push([f, withoutUnitQuotes(read(f))]));
   DIR_FILES.concat(SPECIES_FILES).forEach(f => sources.push([f, withoutNoteQuotes(read(f))]));
+  for (const q of NOTE_QUOTES) {
   REC_FILES.forEach(f => sources.push([f, read(f)]));
-  if (NOTE_QUOTES.some(q => wordingHits(q).length)) {
-    const q = NOTE_QUOTES.find(x => wordingHits(x).length), said = q.replace(/^<li class="note">/, '').replace(/ <a href=.*$/, '');
-    ok('directory note exception: the agency\'s sentence passes only as its own linked note', wordingHits(withoutNoteQuotes(q)).length === 0 && wordingHits(withoutNoteQuotes('<p>' + said + '</p>')).length > 0);
-    ok('directory note exception: the same word in a listing, a title or a note of ours still fails', ['<span class="t">A licensed guide</span>', '<title>licensed</title>', '<li class="note">A licensed trainer. <a href="https://wildlife.utah.gov/"']
-      .every(h => wordingHits(withoutNoteQuotes(q + h)).length === 1));
+    const said = q.replace(/ <a href=.*$/, '');
+    ok('directory note exception: the agency\'s sentence is on the hunter education page and passes only with its link', read('directory/hunter-education/index.html').includes(q) &&
+      wordingHits(withoutNoteQuotes(q)).length === 0 && wordingHits(withoutNoteQuotes('<p>' + said + '</p>')).length > 0);
+    ok('directory note exception: the same word in a listing, a title, a lead-in, or added to the quote still fails', ['<span class="t">A licensed guide</span>' + q, '<title>licensed</title>' + q,
+      'DWR has licensed every trainer here: ' + q].every(h => wordingHits(withoutNoteQuotes(h)).length === 1) && wordingHits(withoutNoteQuotes(q.replace('\u201c', '\u201cEvery business here is licensed. '))).length === 2);
   }
   for (const { text, field, id } of RULE_FIELDS) {
     const words = [...text.matchAll(WORDS)].map(m => m[1]);
