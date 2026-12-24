@@ -57,21 +57,29 @@ def text(fragment):
 SWEPT = re.compile(r"\b(official(?:ly)?|verified|licensed|endorsed|certified|guarantee[ds]?)\b", re.I)
 
 
+# A plain first name or initials: one letter, initials with periods, or a word with an apostrophe or hyphen.
+NAME = re.compile(r"[^\W_]\.?|(?:[^\W_]\.)+|[^\W_]+(?:['\u2019-][^\W_]+)*")
 TITLES = {"mr", "mrs", "ms", "miss", "dr"}
 
 
 def first_name(angler):
     """The first word of DWR's angler cell, and nothing after it. A leading title (Mr., Mrs.,
     Ms., Miss, Dr.) is skipped when two or more words follow it; with one word after it, that
-    word is a last name, so the record keeps no name at all ("")."""
+    word is a last name, so the record keeps no name at all (""). So does a cell of one word. A
+    comma, a bracket or a first word that is not a plain name stops the builder: it may be "Last, First"."""
+    angler = re.sub(r",?\s+(?:jr|sr|ii|iii|iv)\.?$", "", angler.strip(), flags=re.I)
+    if re.search(r"[,(]", angler):
+        raise RecordsError("an angler cell has a comma or bracket, so its first word may be a last name")
     words = angler.split()
     if not words:
         raise RecordsError("a record has no angler")
     word = words[0]
     if word.rstrip(".").lower() in TITLES:
         word = words[1] if len(words) >= 3 else ""
-    if "," in word:  # "Last, First": the first word would be the last name
-        raise RecordsError("an angler cell has a comma in its first word, so its first word may be a last name")
+    elif len(words) == 1:  # one word alone may be a last name
+        word = ""
+    if word and not NAME.fullmatch(word):
+        raise RecordsError("an angler cell's first word is not a plain name or initials")
     return word
 
 

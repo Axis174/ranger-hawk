@@ -89,11 +89,19 @@ class Parse(unittest.TestCase):
         self.assertEqual(R.first_name("Pat Example"), "Pat")
 
     def test_a_last_name_first_cell_stops(self):
-        for cell in ("Example, Pat", "Example,Pat", "Mrs. Example, Pat Q."):
+        for cell in ("Example, Pat", "Example,Pat", "Mrs. Example, Pat Q.", "Example , Pat", "Example Jr., Pat",
+                     "Van Example, Pat", "Mr. Example (age 12)", "Mrs.Example Q.", "Pat\u200bExample Q."):
             with self.assertRaises(R.RecordsError):
                 R.first_name(cell)
         with self.assertRaises(R.RecordsError):
             R.parse(page().replace("Pat0 Q. Example0", "Example0, Pat0", 1))
+
+    def test_one_word_or_a_title_and_suffix_alone_keeps_no_name(self):
+        for cell in ("Example", "Example Jr.", "Mrs. Example Jr.", "Mrs.Example", "P.Example"):
+            self.assertEqual(R.first_name(cell), "")
+        for cell, name in (("Pat Example Jr.", "Pat"), ("Pat Example, III", "Pat"), ("P. J. Example", "P."), ("P.J. Example", "P.J."),
+                           ("D'Pat Example", "D'Pat"), ("Mary-Pat Example", "Mary-Pat"), ("Zoë Example", "Zoë")):
+            self.assertEqual(R.first_name(cell), name)
 
     def test_a_word_the_page_tests_stop_on_keeps_the_old_file_instead(self):
         with self.assertRaises(R.RecordsError):
