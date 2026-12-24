@@ -231,7 +231,7 @@ const DIRECTORY = {
       description: 'Utah hunter education: Utah DWR’s own courses and places that host classes or field days, listed free, with DWR’s rule in its own words.' },
     dog_trainer: { slug: 'gun-dog-trainers', noun: 'gun dog trainers and clubs',
       h1: 'Utah gun dog trainers and clubs', title: 'Utah gun dog trainers and clubs | Ranger Hawk',
-      description: 'Utah trainers for pointing dogs, flushing dogs and retrievers, and a field-trial club, listed free and linked to their own sites. A listing is not an endorsement.' },
+      description: 'Utah trainers for pointing dogs, flushing dogs and retrievers, and a field-trial club, listed free with links. A listing is not an endorsement.' },
   },
 };
 

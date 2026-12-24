@@ -805,14 +805,26 @@ for (const p of ALL_PAGES) {
 /* ------------------------------------------------------------- wording sweep */
 {
   const NEGATION = 'not part of, or endorsed by';   // the disclaimer; the FAQ answers say it without the comma and are allowed the same way
+  /* An agency's own sentence in a directory note (directory.json: DWR's words between curly quotes) may say
+     "licensed", as UDWR's rules may. Only that exact note, printed as a note with its link, is set aside. */
+  const NOTE_QUOTES = (C.DIRECTORY ? DIRJ.categories : []).flatMap(c => c.notes || [])
+    .filter(x => /^(DWR|Forest Service)\b[^\u201c]*: \u201c[^\u201c\u201d]+\u201d$/.test(x.text) && /^https:\/\/(wildlife\.utah\.gov|www\.fs\.usda\.gov)\//.test(x.url || ''))
+    .map(x => `<li class="note">${esc(x.text)} <a href="${esc(x.url)}"`);
+  const withoutNoteQuotes = html => NOTE_QUOTES.reduce((h, q) => h.split(q).join('<li class="note">[agency note] <a href=""'), html);
   const sources = [];
   const walk = (v, p) => { if (typeof v === 'string') sources.push(['content.js ' + p, v]); else if (Array.isArray(v)) v.forEach((x, i) => walk(x, p + '[' + i + ']')); else if (v && typeof v === 'object') Object.keys(v).forEach(k => walk(v[k], p + '.' + k)); };
   walk(C, '');
-  ['index.html', '404.html', 'sitemap.xml', 'llms.txt', 'manifest.webmanifest'].concat(STATIC.map(d => fileOf(d.c.path))).forEach(f => sources.push([f, read(f)]));
+  ['index.html', '404.html', 'sitemap.xml', 'llms.txt', 'manifest.webmanifest'].concat(STATIC.map(d => fileOf(d.c.path))).forEach(f => sources.push([f, f === 'directory/index.html' ? withoutNoteQuotes(read(f)) : read(f)]));
   FISH_FILES.forEach(f => sources.push([f, withoutQuotedRules(read(f))]));
   UNIT_FILES.forEach(f => sources.push([f, withoutUnitQuotes(read(f))]));
-  DIR_FILES.concat(SPECIES_FILES).forEach(f => sources.push([f, read(f)]));
+  DIR_FILES.concat(SPECIES_FILES).forEach(f => sources.push([f, withoutNoteQuotes(read(f))]));
   REC_FILES.forEach(f => sources.push([f, read(f)]));
+  if (NOTE_QUOTES.some(q => wordingHits(q).length)) {
+    const q = NOTE_QUOTES.find(x => wordingHits(x).length), said = q.replace(/^<li class="note">/, '').replace(/ <a href=.*$/, '');
+    ok('directory note exception: the agency\'s sentence passes only as its own linked note', wordingHits(withoutNoteQuotes(q)).length === 0 && wordingHits(withoutNoteQuotes('<p>' + said + '</p>')).length > 0);
+    ok('directory note exception: the same word in a listing, a title or a note of ours still fails', ['<span class="t">A licensed guide</span>', '<title>licensed</title>', '<li class="note">A licensed trainer. <a href="https://wildlife.utah.gov/"']
+      .every(h => wordingHits(withoutNoteQuotes(q + h)).length === 1));
+  }
   for (const { text, field, id } of RULE_FIELDS) {
     const words = [...text.matchAll(WORDS)].map(m => m[1]);
     if (!words.length) continue;
