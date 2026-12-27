@@ -273,7 +273,9 @@ const BLM_FILE = 'maps/blm.pmtiles';        // BLM Utah: designated routes + are
    phone; MapLibre shades the hills from the same tiles. */
 const DEM_FILES = ['maps/terrain-utah.pmtiles', 'maps/terrain-detail.pmtiles', 'maps/terrain-sharp.pmtiles'];   // zoom 0-10, 11, 12
 const DEM_MAXZOOM = 12;
-const WIA_TYPE = 'Walk In Access';   // type_ as UDWR's property layer spells it
+/* type_ as UDWR's property layer spells it: "Walk In Access" until 16 December 2026, "Walk-In Access" on nearly
+   every row since. Read by its first seven letters, so either spelling is drawn as Walk-In Access. */
+const IS_WIA = ['match', ['downcase', ['slice', ['to-string', ['get', 'type_']], 0, 7]], ['walk in', 'walk-in', 'walkin '], true, false];
 const MAP_CACHE = 'ranger-hawk-maps';
 const MAP_ASSETS = ['vendor/maplibre-gl.js', 'vendor/maplibre-gl.css', 'vendor/pmtiles.js', 'vendor/basemaps.js', 'vendor/maplibre-contour.js',
   'maps/sprites/light.json', 'maps/sprites/light.png', 'maps/sprites/light@2x.json', 'maps/sprites/light@2x.png',
@@ -562,9 +564,9 @@ async function initMap() {
     if (!MAP || !MAP.getStyle()) return;
     if (dwr) {
       /* Walk-In Access is drawn from the same UDWR layer as every other DWR property: the rows UDWR types
-         "Walk In Access", read fresh every day. The separate Walk-In Access file came from a map service UDWR
+         as Walk-In Access (IS_WIA above), read fresh every day. The separate Walk-In Access file came from a map service UDWR
          closed to the public in late October 2026; its shapes were last read on 28 October and are not drawn. */
-      const IS_WIA = ['==', ['get', 'type_'], WIA_TYPE], NOT_WIA = ['!=', ['get', 'type_'], WIA_TYPE];
+      const NOT_WIA = ['!', IS_WIA];
       MAP.addSource('dwr', { type: 'geojson', data: dwr });
       MAP.addLayer({ id: 'dwr-fill', type: 'fill', source: 'dwr', filter: NOT_WIA, paint: { 'fill-color': '#1B6A5C', 'fill-opacity': 0.22 } });
       MAP.addLayer({ id: 'dwr-line', type: 'line', source: 'dwr', filter: NOT_WIA, paint: { 'line-color': '#1B6A5C', 'line-width': 1.2 } });

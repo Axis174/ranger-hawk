@@ -24,7 +24,17 @@ ASK = re.compile(
 )
 DATA_DIR = Path(__file__).resolve().parents[1] / "docs" / "data" / "ut"
 ARCHIVE = Path(__file__).resolve().parent / "hunting" / "walk_in_access_listing_2026-10-28.json"
-WIA_TYPE = "Walk In Access"          # type_ as UDWR's property layer spells it
+# type_ as UDWR's property layer spells it. It was "Walk In Access" on every row until
+# 2026-12-16, when 113 of 115 became "Walk-In Access" and three properties silently left the
+# call-first list, so the hyphen, the space and the case do not matter here or in docs/app.js.
+WIA_TYPE = "Walk-In Access"
+WIA_KIND = re.compile(r"walk[\s-]?in\b", re.IGNORECASE)
+
+
+def is_walk_in(kind):
+    return bool(WIA_KIND.match(clean(kind)))
+
+
 EMPTY = {"type": "FeatureCollection", "features": []}
 SOURCE = (
     "Utah Division of Wildlife Resources: its public-access property layer, as pulled "
@@ -171,7 +181,7 @@ def build_listing(dwr, archive):
             continue                      # never matched to a row in the live layer
         key = "dwr:" + str(old["dwr_id"])
         entry = by_id.get(key)
-        if entry is None or live_type.get(key) != WIA_TYPE:
+        if entry is None or not is_walk_in(live_type.get(key)):
             continue                      # UDWR no longer lists it as Walk In Access
         if entry["needs_contact"]:
             continue                      # UDWR's current words already ask; they stand alone

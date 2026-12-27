@@ -421,6 +421,29 @@ class FileTests(unittest.TestCase):
         self.assertNotIn("\\u00e1", contents)
 
 
+class WalkInSpellingTests(unittest.TestCase):
+    def test_either_spelling_keeps_a_dated_property_on_the_list(self):
+        for kind in ("Walk In Access", "Walk-In Access", "walk-in access", "Walkin Access", " Walk-In  Access "):
+            with self.subTest(kind=kind):
+                listed = builder.build_listing(layer(dwr(rule="Foot access only.", program=kind)), archive(earlier()))
+                self.assertEqual([entry["earlier"] for entry in listed], [earlier()["asks"]])
+
+    def test_another_kind_of_property_does_not(self):
+        for kind in ("Wildlife Management Area", "Angler Access", "Hunter Access", "Walking Trail", "", None):
+            with self.subTest(kind=kind):
+                self.assertEqual(builder.build_listing(
+                    layer(dwr(rule="Foot access only.", program=kind)), archive(earlier())), [])
+
+    def test_every_live_row_that_says_walk_is_read_as_walk_in_access(self):
+        """Red if UDWR respells it in a way the list and the map would miss."""
+        live = builder.read_layer(builder.DATA_DIR / "raw_dwr_properties.json")
+        kinds = {str(feature["properties"].get("type_")) for feature in live["features"]}
+        walk = {kind for kind in kinds if "walk" in kind.lower()}
+        self.assertTrue(walk)
+        self.assertEqual({kind for kind in walk if not builder.is_walk_in(kind)}, set())
+        self.assertEqual({kind for kind in walk if kind.lower()[:7] not in ("walk in", "walk-in", "walkin ")}, set())
+
+
 class StripLayerTests(unittest.TestCase):
     """The live layer is cleaned before refresh.py saves it. Names and numbers are made up."""
 
@@ -595,7 +618,7 @@ class RealDataTests(unittest.TestCase):
             self.assertEqual(len(entry["ids"]), 1)
             self.assertEqual(entry["earlier"], wording.get(entry["ids"][0]))
             self.assertEqual(entry["earlier_read"], record["_last_read"])
-            self.assertEqual(kind.get(entry["ids"][0]), builder.WIA_TYPE)
+            self.assertTrue(builder.is_walk_in(kind.get(entry["ids"][0])))
             self.assertIsNone(builder.ASK.search(entry["asks"]))
         for entry in entries:
             if "earlier" not in entry:
