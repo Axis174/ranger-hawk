@@ -3,7 +3,7 @@
 "pages": {
 "/": {"changed":"2026-12-27","sha":"587f4299737abdfd"},
 "/hunting/": {"changed":"2026-12-27","sha":"783452f5fbfb85da"},
-"/fishing/": {"changed":"2026-12-27","sha":"3f3ddcfc52e9956e"},
+"/fishing/": {"changed":"2026-12-27","sha":"02c2e1fde2ee1331"},
 "/about/": {"changed":"2026-12-27","sha":"2e53a1d6fa573465"},
 "/privacy/": {"changed":"2026-12-27","sha":"28206644bc006ef3"},
 "/how-ranger-hawk-makes-money/": {"changed":"2026-12-27","sha":"ac8e184f0b339836"},
@@ -370,6 +370,7 @@
 "/directory/public-cabins/": {"changed":"2026-12-27","sha":"aafca0a28f16143f"},
 "/directory/lodges-and-cabins/": {"changed":"2026-12-27","sha":"545dfd6fd19f70b3"},
 "/directory/gear-rentals/": {"changed":"2026-12-27","sha":"18e3df81faa68387"},
-"/directory/shooting-ranges/": {"changed":"2026-12-27","sha":"796f11a84702b767"}
+"/directory/shooting-ranges/": {"changed":"2026-12-27","sha":"796f11a84702b767"},
+"/fishing/records/": {"changed":"2026-12-27","sha":"f1d915ab0acf5e0d"}
 }
 }
