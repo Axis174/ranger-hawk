@@ -474,6 +474,43 @@ class StripLayerTests(unittest.TestCase):
         self.assertTrue(entry["needs_contact"])
         self.assertEqual(entry["asks"], builder.WITHHELD)
 
+    def test_a_name_the_redactor_leaves_beside_the_note_is_withheld(self):
+        for people in ("Pat Sample 435-555-0142 435-555-0143", "Pat Sample 435-555-0142 ext 2041",
+                       "435-555-0142 Pat Sample", "PAT SAMPLE 435-555-0142", "Pat McSample 435-555-0142",
+                       "Pat S\u00e1mple 435-555-0142", "Pat Sample 435-555-0142 pat@example.com"):
+            with self.subTest(shape=people):
+                fields, counts = self.strip(self.ASKS + people)
+                kept = fields["restrictions"].replace(builder.PHONE_SUB, "")
+                self.assertNotRegex(kept.lower(), "pat|s[a\u00e1]mple|@|0142")
+                self.assertEqual(sum(counts), 1)
+
+    def test_dates_in_figures_are_not_numbers(self):
+        for rule in ("Closed 12/1/2026 - 3/15/2027.", "Closed 12/1/26-3/15/27", "Open 9/1 - 2/28, foot access only",
+                     "Closed 12-1-2026 to 3-15-2027", "Closed 2026-12-01 to 2027-03-15"):
+            with self.subTest(rule=rule):
+                fields, counts = self.strip(rule)
+                self.assertEqual(fields["restrictions"], rule)
+                self.assertEqual(counts, (0, 0))
+        fields, counts = self.strip("Closed 12/1/2026 - 3/15/2027. Call Pat Sample 435-555-0142")
+        self.assertEqual(fields["restrictions"], "Closed 12/1/2026 - 3/15/2027. Call the landowner " + builder.PHONE_SUB)
+        self.assertEqual(counts, (1, 0))
+        fields, counts = self.strip("Open Sept 1 - Feb 28. Call Pat Sample 435-555-0142")
+        self.assertEqual(fields["restrictions"], "Open Sept 1 - Feb 28. Call the landowner " + builder.PHONE_SUB)
+        self.assertEqual(counts, (1, 0))
+
+    def test_a_person_named_like_a_month_still_goes(self):
+        for people in ("June Sample 435-555-0142", "Pat April 435-555-0142", "435-555-0142 June"):
+            with self.subTest(shape=people):
+                fields, _ = self.strip(self.ASKS + people)
+                self.assertNotRegex(fields["restrictions"], "June|April|Sample|Pat")
+
+    def test_a_number_written_like_a_date_still_goes(self):
+        for number in ("435/555/0142", "1/435/555/0142", "435-555-0142", "12/435/5550142"):
+            with self.subTest(number=number):
+                fields, _ = self.strip(self.ASKS + "Pat Sample " + number)
+                self.assertNotRegex(fields["restrictions"], r"\d")
+                self.assertNotIn("Sample", fields["restrictions"])
+
     def test_stripping_twice_changes_nothing_more(self):
         fields, _ = self.strip(self.ASKS + "Pat Sample 1-(435)-555-0142")
         again, counts = self.strip(fields["restrictions"])
@@ -505,6 +542,9 @@ class RealDataTests(unittest.TestCase):
                     for feature in live["features"] for key, text in feature["properties"].items()
                     if isinstance(text, str) and key not in builder.NOT_WORDING)
         self.assertEqual(found, 0, "{} texts in the served layer hold a phone number".format(found))
+        named = sum(builder._name_left(text) for feature in live["features"]
+                    for text in feature["properties"].values() if isinstance(text, str))
+        self.assertEqual(named, 0, "{} texts in the served layer still name a person by a removed number".format(named))
 
     def test_every_generated_phone_has_same_ordered_digits_in_source_wording(self):
         live = builder.read_layer(builder.DATA_DIR / "raw_dwr_properties.json")

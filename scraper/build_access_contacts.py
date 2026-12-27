@@ -201,8 +201,11 @@ SAFE = {
     "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday",
     # Words that open a sentence about calling, so "Call Pat at ..." keeps its "Call".
     "Call", "Calls", "Phone", "Text", "Email", "Ask", "Reach", "Notify", "Or", "And", "At", "To", "By", "If",
-    "No", "Not", "Do", "Must", "DWR", "UDWR", "Ogden",
+    "No", "Not", "Do", "Must", "DWR", "UDWR", "Ogden", "Open", "Closed",
 }
+# A month with its day ("Sept 1") is a date. A month's name alone is not let off: June and
+# April are people too.
+MONTH_DAY = re.compile(r"\b(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*\.?\s+\d{1,2}(?!\d|[-. ]?\d{3})")
 
 
 def _person_stems(*texts):
@@ -217,7 +220,7 @@ def _person_stems(*texts):
     stems = set()
     for text in texts:
         for match in _phone_like(text):
-            lead = text[max(0, match.start() - 48):match.start()]
+            lead = MONTH_DAY.sub(" ", text[max(0, match.start() - 48):match.start()])
             for word in re.findall(r"\b[A-Z][a-z]{2,}\b", lead):
                 if word not in SAFE:
                     stems.add(word[:4])
@@ -242,25 +245,38 @@ NUMISH = re.compile(r"\+?[(\[]?\d(?:[^A-Za-z0-9:\n]{0,4}\d){5,}[)\]]?")
 # Two years with a dash or slash between them ("the 2025-2026 season") are eight digits and
 # nobody's number. They are left as UDWR wrote them and the check does not count them.
 YEARS = re.compile(r"(?<!\d)(?:19|20)\d\d\s?[-/\u2013]\s?(?:19|20)\d\d(?!\d)")
+# A date written in figures is nobody's number either: 12/1/2026, 12/1, 12-1-26, 2026-12-01.
+# Month and day must be possible ones, and a digit or separator touching either end rules
+# it out, so 435/555/0142 is still a number.
+DATES = re.compile(r"(?<![\d/-])(?:(?:0?[1-9]|1[0-2])(?:/(?:0?[1-9]|[12]\d|3[01])(?:/(?:20)?\d\d)?"
+                   r"|-(?:0?[1-9]|[12]\d|3[01])-(?:20)?\d\d)|20\d\d-(?:0[1-9]|1[0-2])-(?:0[1-9]|[12]\d|3[01]))(?!/?\d)")
 MARK = "\x00"     # stands for a removed person while the text is being worked on; never in UDWR's text
+
+
+def _undated(text):
+    """The text with every figure date blanked by letters, the same length, so that a place
+    found in one is the same place in the other."""
+    return DATES.sub(lambda match: "x" * len(match.group(0)), text)
 
 
 def _phone_like(text):
     """Number-ish runs that hold a telephone number's count of digits: 7, 10, or 11 with
     the leading 1. "the 2025-2026 season" is eight digits and is nobody's number, so the
     word in front of it is not taken for a name."""
-    return [match for match in NUMISH.finditer(text)
+    return [match for match in NUMISH.finditer(_undated(text))
             if len(re.sub(r"\D", "", match.group(0))) in (7, 10, 11)]
 
 
 def _strip_numbers(text):
-    def replace(match):
-        if YEARS.fullmatch(match.group(0).strip("+()[]")):
-            return match.group(0)
+    out, done = [], 0
+    for match in NUMISH.finditer(_undated(text)):
+        run = match.group(0)
         # Seven digits or more, however many: two numbers written one after the other are
         # one long run, and leaving a long run alone would leave both.
-        return PHONE_SUB if len(re.sub(r"\D", "", match.group(0))) >= 7 else match.group(0)
-    return NUMISH.sub(replace, text)
+        if len(re.sub(r"\D", "", run)) >= 7 and not YEARS.fullmatch(run.strip("+()[]")):
+            out += [text[done:match.start()], PHONE_SUB]
+            done = match.end()
+    return "".join(out) + text[done:]
 
 
 def _has_number(text):
@@ -274,6 +290,7 @@ def _has_number(text):
 
     Known limits, none in UDWR's text on 2026-11-28: a number with a letter inside it, or
     with seven or more characters between two of its digits, is not seen as one number."""
+    text = _undated(text)
     def is_number(start, end, count):
         return count >= 7 and not YEARS.fullmatch(text[start:end])
     start = end = count = gap = 0
@@ -335,6 +352,22 @@ WITHHELD = ("[UDWR's wording for this property is not shown here, because a pers
 NOT_WORDING = {"GlobalID", "streamID", "habitatManagementPlan"}
 
 
+def _name_left(text):
+    """True when something that reads as a person is still near a note left in a number's
+    place: a capitalised word that is not one of the known ones, whatever its alphabet or
+    case, or an email address. redact() finds a name by its place in front of a number; this
+    looks on both sides and does not use what redact() found. A lower-case name is not seen."""
+    for match in re.finditer(re.escape(PHONE_SUB), text):
+        near = text[max(0, match.start() - 60):match.start()] + " " + text[match.end():match.end() + 60]
+        near = MONTH_DAY.sub(" ", near.replace(PHONE_SUB, " "))
+        for word in re.findall(r"[^\W\d_]+", near):
+            if word[0].isupper() and word.capitalize() not in SAFE and word not in SAFE:
+                return True
+        if "@" in near:
+            return True
+    return False
+
+
 def strip_layer(layer):
     """Take landowners' names and phone numbers out of UDWR's property layer before it is
     saved. The file is served on a public website and kept in a public repository, and the
@@ -356,11 +389,15 @@ def strip_layer(layer):
             if not (_phone_like(text) or (field == "restrictions" and _has_number(text))):
                 continue
             try:
-                fields[key] = redact("", text)
-                cleaned += 1
+                clean_text = redact("", text)
             except ValueError:
+                clean_text = None
+            if clean_text is None or _name_left(clean_text):
                 fields[key] = WITHHELD
                 withheld += 1
+            else:
+                fields[key] = clean_text
+                cleaned += 1
     return cleaned, withheld
 
 

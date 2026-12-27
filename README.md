@@ -283,7 +283,7 @@ note says to check with the DWR office because the current listing does not repe
 It does not carry landowners' personal numbers: this repository is public, and they did
 not agree to be in it. The daily refresh takes them, and the names beside them, out of
 UDWR's property layer before the file is saved (`strip_layer` in
-`scraper/build_access_contacts.py`), and leaves a bracketed note where each number was.
+`scraper/build_access_contacts.py`), and leaves a bracketed note in their place.
 A property's own name stays as UDWR has it on its map, even where that is a family name.
 
 **Home towns** (Menu) — twelve Utah towns come with the app, each shown by a short
