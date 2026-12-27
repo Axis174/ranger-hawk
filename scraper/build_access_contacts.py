@@ -215,7 +215,8 @@ SAFE = {
 }
 # A month with its day ("Sept 1") is a date. A month's name alone is not let off: June and
 # April are people too.
-MONTH_DAY = re.compile(r"\b(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*\.?\s+\d{1,2}(?!\d|[-. ]?\d{3})")
+MONTH_DAY = re.compile(r"\b(?:Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|June?|July?|Aug(?:ust)?|"
+                       r"Sept?(?:ember)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)\.?\s+\d{1,2}(?!\d|[-. ]?\d{3})")
 
 
 def _person_stems(*texts):
@@ -258,8 +259,10 @@ YEARS = re.compile(r"(?<!\d)(?:19|20)\d\d\s?[-/\u2013]\s?(?:19|20)\d\d(?!\d)")
 # A date written in figures is nobody's number either: 12/1/2026, 12/1, 12-1-26, 2026-12-01.
 # Month and day must be possible ones, and a digit or separator touching either end rules
 # it out, so 435/555/0142 is still a number.
-DATES = re.compile(r"(?<![\d/-])(?:(?:0?[1-9]|1[0-2])(?:/(?:0?[1-9]|[12]\d|3[01])(?:/(?:20)?\d\d)?"
-                   r"|-(?:0?[1-9]|[12]\d|3[01])-(?:20)?\d\d)|20\d\d-(?:0[1-9]|1[0-2])-(?:0[1-9]|[12]\d|3[01]))(?!/?\d)")
+# Two dates joined by a dash with no space ("12/1/2026-3/15/2027") are read as one range.
+_DATE = (r"(?:(?:0?[1-9]|1[0-2])(?:/(?:0?[1-9]|[12]\d|3[01])(?:/(?:20)?\d\d)?"
+         r"|-(?:0?[1-9]|[12]\d|3[01])-(?:20)?\d\d)|20\d\d-(?:0[1-9]|1[0-2])-(?:0[1-9]|[12]\d|3[01]))")
+DATES = re.compile(r"(?<![\d/-])" + _DATE + r"(?:[-\u2013]" + _DATE + r")?(?!/?\d)")
 MARK = "\x00"     # stands for a removed person while the text is being worked on; never in UDWR's text
 
 
@@ -275,6 +278,12 @@ def _phone_like(text):
     word in front of it is not taken for a name."""
     return [match for match in NUMISH.finditer(_undated(text))
             if len(re.sub(r"\D", "", match.group(0))) in (7, 10, 11)]
+
+
+def _number_runs(text):
+    """Every run _strip_numbers would take out."""
+    runs = (match.group(0) for match in NUMISH.finditer(_undated(text)))
+    return [run for run in runs if len(re.sub(r"\D", "", run)) >= 7 and not YEARS.fullmatch(run.strip("+()[]"))]
 
 
 def _strip_numbers(text):
@@ -398,8 +407,11 @@ def strip_layer(layer):
             # number's count of digits counts: a habitat note gives a range of elevations.
             if not (_phone_like(text) or (field == "restrictions" and _has_number(text))):
                 continue
+            # A run of some other length is two numbers together, an extension, or a date in
+            # a form not known here. Not worth a guess: the text is withheld, and says so.
+            odd = any(len(re.sub(r"\D", "", run)) not in (7, 10, 11) for run in _number_runs(text))
             try:
-                clean_text = redact("", text)
+                clean_text = None if odd else redact("", text)
             except ValueError:
                 clean_text = None
             if clean_text is None or _name_left(clean_text):

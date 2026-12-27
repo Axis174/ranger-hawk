@@ -441,6 +441,10 @@ class WalkInSpellingTests(unittest.TestCase):
         walk = {kind for kind in kinds if "walk" in kind.lower()}
         self.assertTrue(walk)
         self.assertEqual({kind for kind in walk if not builder.is_walk_in(kind)}, set())
+        named = [feature["properties"] for feature in live["features"]
+                 if str(feature["properties"].get("name") or "").strip().endswith(" WIA")]
+        self.assertEqual(sum(not builder.is_walk_in(fields.get("type_")) for fields in named), 0,
+                         "a property UDWR names WIA is not typed as Walk-In Access")
         self.assertEqual({kind for kind in walk if kind.lower()[:7] not in ("walk in", "walk-in", "walkin ")}, set())
 
 
@@ -509,7 +513,8 @@ class StripLayerTests(unittest.TestCase):
 
     def test_dates_in_figures_are_not_numbers(self):
         for rule in ("Closed 12/1/2026 - 3/15/2027.", "Closed 12/1/26-3/15/27", "Open 9/1 - 2/28, foot access only",
-                     "Closed 12-1-2026 to 3-15-2027", "Closed 2026-12-01 to 2027-03-15"):
+                     "Closed 12-1-2026 to 3-15-2027", "Closed 2026-12-01 to 2027-03-15",
+                     "Closed 12/1/2026-3/15/2027", "Closed 12/1-3/15"):
             with self.subTest(rule=rule):
                 fields, counts = self.strip(rule)
                 self.assertEqual(fields["restrictions"], rule)
@@ -520,6 +525,14 @@ class StripLayerTests(unittest.TestCase):
         fields, counts = self.strip("Open Sept 1 - Feb 28. Call Pat Sample 435-555-0142")
         self.assertEqual(fields["restrictions"], "Open Sept 1 - Feb 28. Call the landowner " + builder.PHONE_SUB)
         self.assertEqual(counts, (1, 0))
+
+    def test_a_run_of_an_odd_length_is_withheld_not_replaced_in_silence(self):
+        for rule in ("Closed 12.1.2026 - 3.15.2027", "Open 2026-2027, 2027-2028",
+                     "Call 435-555-0142 435-555-0143"):
+            with self.subTest(rule=rule):
+                fields, counts = self.strip(rule)
+                self.assertEqual(fields["restrictions"], builder.WITHHELD)
+                self.assertEqual(counts, (0, 1))
 
     def test_a_person_named_like_a_month_still_goes(self):
         for people in ("June Sample 435-555-0142", "Pat April 435-555-0142", "435-555-0142 June"):
