@@ -117,12 +117,15 @@ def _merged(wia, dwr):
 
     for entry in merged.values():
         wording = entry["contact"] + " " + entry["asks"]
-        had_number = bool(phone_numbers(wording))
+        # refresh.py takes the numbers out of the live layer before it is saved
+        # (strip_layer), so what is read here holds the mark left in a number's place.
+        # The mark counts as the number did: UDWR's own wording held one.
+        had_number = bool(phone_numbers(wording)) or PHONE_SUB in wording
         entry["needs_contact"] = bool(ASK.search(wording)) or had_number
         entry["_keep"] = bool(entry["contact"]) or bool(ASK.search(entry["asks"])) or had_number
         # The app says "UDWR publishes the number" only where UDWR's wording held one.
         # _phone_like is the loose test, so a number written 1(435)-5550143 counts too.
-        entry["number_listed"] = bool(_phone_like(wording))
+        entry["number_listed"] = bool(_phone_like(wording)) or PHONE_SUB in wording
         # Strip the person out before anything is written. See the privacy note above.
         # A row the redactor cannot prove clean is fatal only if it is going to be
         # published (_finish); most rows are not, and one odd WMA rule must not stop the list.
@@ -322,6 +325,43 @@ def redact(contact, asks):
         if re.search(r"\b" + re.escape(stem) + (r"" if len(stem) >= 4 else r"\b"), out, re.IGNORECASE):
             raise ValueError("redaction left a landowner name in the rule text")
     return out
+
+
+# Shown in place of a rule text that could not be proved clean. It asks for a call, so
+# such a property joins the call-first list and is never shown as if it had no rule.
+WITHHELD = ("[UDWR's wording for this property is not shown here, because a person's details could not be "
+            "taken out of it safely. Read it on UDWR's own map, or call the DWR regional office, before you go.]")
+# Record ids and web addresses: long runs of digits that are nobody's number.
+NOT_WORDING = {"GlobalID", "streamID", "habitatManagementPlan"}
+
+
+def strip_layer(layer):
+    """Take landowners' names and phone numbers out of UDWR's property layer before it is
+    saved. The file is served on a public website and kept in a public repository, and the
+    change log quotes its rule text, so this runs before either sees it.
+
+    Only a text that holds a number is touched. Every other text keeps UDWR's words, spacing
+    included. Works in place; returns (texts cleaned, texts withheld), counts only, because
+    the caller prints them in a public log. Never raises over one text: that text is replaced
+    by WITHHELD, which says so on the screen."""
+    cleaned = withheld = 0
+    for feature in layer["features"]:
+        fields = feature.get("properties") or {}
+        for key, text in fields.items():
+            field = key.rsplit(".", 1)[-1]
+            if not isinstance(text, str) or field in NOT_WORDING:
+                continue
+            # The rule text gets the strict test. Elsewhere only a run with a telephone
+            # number's count of digits counts: a habitat note gives a range of elevations.
+            if not (_phone_like(text) or (field == "restrictions" and _has_number(text))):
+                continue
+            try:
+                fields[key] = redact("", text)
+                cleaned += 1
+            except ValueError:
+                fields[key] = WITHHELD
+                withheld += 1
+    return cleaned, withheld
 
 
 def read_layer(path):

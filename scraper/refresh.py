@@ -10,6 +10,7 @@ import hashlib, json, os, re, sys, time, urllib.error, urllib.parse, urllib.requ
 from datetime import datetime, timedelta, timezone
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import build_access_contacts as AC
 import sources as S
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -146,7 +147,18 @@ for key, spec in S.ARCGIS.items():
         if not cur["features"] and spec.get("optional"):
             report["errors"].append({"source": key, "error": "empty (optional)"})
             continue
+        if key == "dwr_properties":
+            # UDWR's rule text names some landowners and gives their phone numbers. They
+            # come out here, before the comparison below can quote them in the change log
+            # and before the file is saved. Counts only: this log is public.
+            cleaned, withheld = AC.strip_layer(cur)
+            print(f"dwr_properties: landowner details taken out of {cleaned} texts, {withheld} withheld")
+            if withheld:
+                report["errors"].append({"source": key, "error":
+                    f"{withheld} rule text(s) withheld: a person's details could not be taken out safely"})
         prev = load_prev(name)
+        if key == "dwr_properties" and prev:
+            AC.strip_layer(prev)          # an older copy must not be quoted in the change log either
         notes = watch_diff(key, prev, cur, spec.get("watch", []))
         if prev is None:
             report["ok"].append({"source": key, "features": len(cur["features"]), "first_run": True})

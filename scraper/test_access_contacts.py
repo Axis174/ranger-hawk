@@ -421,7 +421,91 @@ class FileTests(unittest.TestCase):
         self.assertNotIn("\\u00e1", contents)
 
 
+class StripLayerTests(unittest.TestCase):
+    """The live layer is cleaned before refresh.py saves it. Names and numbers are made up."""
+
+    ASKS = "All hunters must call landowner before accessing the property. "
+    MARKED = ASKS + "the landowner " + builder.PHONE_SUB
+
+    def strip(self, rule, **fields):
+        source = layer(dwr(rule=rule))
+        source["features"][0]["properties"].update(fields)
+        counts = builder.strip_layer(source)
+        return source["features"][0]["properties"], counts
+
+    def test_the_requirement_stays_word_for_word_and_the_people_go(self):
+        for people in ("Pat Sample 1-(435)-555-0142 or Lee Sample 1-(435)-555-0143",
+                       "Pat Sample 1(435)-555-0142, Lee Sample 1(435)-5550143",
+                       "Pat Sample 435.555.0142 and Lee Sample (435) 555-0143",
+                       "Pat Sample 4355550142"):
+            with self.subTest(shape=people):
+                fields, counts = self.strip(self.ASKS + people)
+                self.assertEqual(fields["restrictions"], self.MARKED)
+                self.assertEqual(counts, (1, 0))
+
+    def test_a_text_with_no_number_is_left_exactly_as_it_came(self):
+        for rule in ("Foot access only.  Closed 2025-2026 season ", " Call the landowner's agent first", "", None):
+            with self.subTest(rule=rule):
+                fields, counts = self.strip(rule)
+                self.assertEqual(fields["restrictions"], rule)
+                self.assertEqual(counts, (0, 0))
+
+    def test_ids_addresses_and_elevations_are_not_numbers(self):
+        given = {"GlobalID": "4355550142-ab", "streamID": "4355550142", "id": 4355550142,
+                 "habitatManagementPlan": "https://example.com/d/4355550142/edit",
+                 "primaryHabitatSpecies": "High winter range (6500- 7500 feet)"}
+        fields, counts = self.strip("Foot access only.", **given)
+        self.assertEqual({key: fields[key] for key in given}, given)
+        self.assertEqual(counts, (0, 0))
+
+    def test_a_number_in_another_field_goes_too(self):
+        fields, counts = self.strip("Foot access only.", closureDates="Call Pat Sample 435-555-0142 for dates")
+        self.assertEqual(fields["closureDates"], "Call the landowner " + builder.PHONE_SUB + " for dates")
+        self.assertEqual(counts, (1, 0))
+
+    def test_a_text_that_cannot_be_proved_clean_is_withheld_and_still_asks_for_a_call(self):
+        rule = self.ASKS + "435:555:0142"
+        with self.assertRaises(ValueError):
+            builder.redact("", rule)
+        fields, counts = self.strip(rule)
+        self.assertEqual(fields["restrictions"], builder.WITHHELD)
+        self.assertEqual(counts, (0, 1))
+        entry = builder.build_properties(layer(), layer(dwr(rule=fields["restrictions"])))[0]
+        self.assertTrue(entry["needs_contact"])
+        self.assertEqual(entry["asks"], builder.WITHHELD)
+
+    def test_stripping_twice_changes_nothing_more(self):
+        fields, _ = self.strip(self.ASKS + "Pat Sample 1-(435)-555-0142")
+        again, counts = self.strip(fields["restrictions"])
+        self.assertEqual(again["restrictions"], fields["restrictions"])
+        self.assertEqual(counts, (0, 0))
+
+    def test_the_access_list_is_the_same_from_the_stripped_layer(self):
+        for rule in (self.ASKS + "Pat Sample 1-(435)-555-0142 or Lee Sample 1(435)-5550143",
+                     "Pat Sample 435-555-0142", "Hunters must contact the landowner first.", "Foot access only."):
+            with self.subTest(rule=rule):
+                before = builder.build_properties(layer(), layer(dwr(rule=rule)))
+                stripped = layer(dwr(rule=rule))
+                builder.strip_layer(stripped)
+                self.assertEqual(builder.build_properties(layer(), stripped), before)
+
+    def test_the_refresh_strips_before_it_compares_or_saves(self):
+        code = (ROOT / "scraper" / "refresh.py").read_text(encoding="utf-8")
+        loop = code[code.index("for key, spec in S.ARCGIS.items():"):code.index("# Probe for a newer pheasant-release")]
+        steps = [loop.index(step) for step in ("fetch_all(", "AC.strip_layer(cur)", "load_prev(name)",
+                                               "AC.strip_layer(prev)", "watch_diff(key, prev, cur", "save(name, cur)")]
+        self.assertEqual(steps, sorted(steps))
+
+
 class RealDataTests(unittest.TestCase):
+    def test_the_served_layer_carries_no_landowner_number(self):
+        """Runs in the daily gate, after the refresh. Counts only, never the text."""
+        live = builder.read_layer(builder.DATA_DIR / "raw_dwr_properties.json")
+        found = sum(bool(builder._phone_like(text) or (key == "restrictions" and builder._has_number(text)))
+                    for feature in live["features"] for key, text in feature["properties"].items()
+                    if isinstance(text, str) and key not in builder.NOT_WORDING)
+        self.assertEqual(found, 0, "{} texts in the served layer hold a phone number".format(found))
+
     def test_every_generated_phone_has_same_ordered_digits_in_source_wording(self):
         live = builder.read_layer(builder.DATA_DIR / "raw_dwr_properties.json")
         record = builder.read_archive(builder.ARCHIVE)

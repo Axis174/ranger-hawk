@@ -281,7 +281,10 @@ map service, which UDWR closed to the public in late October 2026: its words are
 apart from the current ones, with the day they were last read (28 October 2026), and the
 note says to check with the DWR office because the current listing does not repeat them.
 It does not carry landowners' personal numbers: this repository is public, and they did
-not agree to be in it.
+not agree to be in it. The daily refresh takes them, and the names beside them, out of
+UDWR's property layer before the file is saved (`strip_layer` in
+`scraper/build_access_contacts.py`), and leaves a bracketed note where each number was.
+A property's own name stays as UDWR has it on its map, even where that is a family name.
 
 **Home towns** (Menu) — twelve Utah towns come with the app, each shown by a short
 code: Salt Lake City (SLC), Ogden (OGD), Provo (PRV), Logan (LGN), Heber City (HC),
