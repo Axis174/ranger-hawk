@@ -734,8 +734,10 @@ const F_FOOT = id => `<p class="fine" style="padding:14px 16px 0">Rules are UDWR
    loaded on its own. A sheet opened before it lands holds an empty slot that is filled when it
    does; if it never does there is no block, and every rule is where it was. */
 let FB = null, fBiteState = 'idle';
-const F_BITE_OLD = 90, F_REPORT_OLD = 30;           // days; DWR writes its forecasts by season
-const F_TACKLE = /\bbait\b|\bartificial (?:flies|fly|lures?)\b/i;
+const F_BITE_OLD = 90, F_REPORT_OLD = 30, F_READ_OLD = 7;   // days; DWR writes its forecasts by season
+const F_TACKLE = /\bbaits?\b|\bartificial (?:flies|fly|lures?)\b|\bmultipoint hook\b|\bgizzard shad\b/i;
+/* Words a forecast uses when it speaks of a rule. DWR leaves old forecasts up, so a limit in one can be long over. */
+const F_LAWFUL = /\blimits?\b|\bclos(?:ed|es|ures?)\b|\bclose (?:the|for|on)\b|\bcatch[- ]and[- ]release\b|\b(?:must|allowed|permitted|prohibited|illegal|unlawful|legal|legally)\b|\bregulations?\b|\brules?\b|\bharvest|\bkeep\b|\bpossess|\breleased?\b|\bartificial\b|\bemergency\b/i;
 const F_SHOPS = [["Sportsman's Warehouse", 'https://fishingreports.sportsmans.com/fishing-report/page/1/rows/100/keywords/All/site/100/state/UT'], ['Fish Tech', 'https://fishtechoutfitters.com/blogs/news']];
 function fBiteLoad() {
   if (fBiteState === 'loading' || fBiteState === 'ready') return;
@@ -773,6 +775,7 @@ function fBiteForecast(f, now) {
   const old = !f.d || fDaysOld(f.d, now) > F_BITE_OLD;
   return `<details class="fgroup fbfc"><summary>DWR's forecast, word for word <span class="fdates">${f.d ? 'updated ' + esc(fWhen(fDay(f.d))) : 'no date given'}${old ? ' &middot; old' : ''}</span></summary>
     ${!old ? '' : f.d ? `<div class="warnbox"><b>This forecast is old.</b> DWR last updated it on ${esc(fWhen(fDay(f.d)))}. Things may have changed since.</div>` : `<div class="warnbox"><b>DWR's list gives no date for this forecast.</b> Treat it as old.</div>`}
+    ${F_LAWFUL.test(f.t.map(r => r[0] || ' ').join('')) ? `<div class="warnbox"><b>This forecast may speak about a rule.</b> A limit, season or closure in it may have changed or ended since DWR wrote it. Go by the rules, not by the forecast.</div>` : ''}
     <div class="fbtext">${fBiteText(f.t)}</div>${f.p ? `<p class="fine">DWR's own copy has ${f.p === 1 ? 'a picture' : 'pictures'}. The words are all here.</p>` : ''}</details>`;
 }
 /* DWR's form stops at "8+" fish, "36+" inches and "8+" hours, and starts at "4 or less" inches. */
@@ -782,11 +785,12 @@ function fBiteReport(r, now) {
   return `<div class="frule"><span class="ftopic">${esc(fWhen(fDay(r.d)))}</span><span class="ftext">${(r.c || []).map(fCatch).join('<br>') || 'No catch listed'}
     <br><b>Used:</b> ${r.l ? esc(r.l.join(', ')) : 'not said'}<span class="fdates">${how ? esc(how) + ' &middot; ' : ''}rated the day ${esc(r.o)} of 5</span></span>${age > F_REPORT_OLD ? `<span class="ftag"><span class="state shut">Old: ${age > 365 ? 'over a year' : 'over a month'} ago</span></span>` : ''}</div>`;
 }
-function fBiteAnglers(list, now) {
-  if (!list || !list.length) return `<p class="fine">No angler reports were on DWR's page for this water when it was read on ${esc(fWhen(fDay(FB.read)))}.</p>`;
+const F_MAYBE = '<p class="fine">DWR\'s page may have angler reports for this water that are not shown here.</p>';
+function fBiteAnglers(list, now, maybe) {
+  if (!list || !list.length) return maybe ? F_MAYBE : `<p class="fine">No angler reports were on DWR's page for this water when it was read on ${esc(fWhen(fDay(FB.read)))}.</p>`;
   const row = r => fBiteReport(r, now), rest = list.slice(3);
   return `<div class="fstretch"><div class="fwhere"><b>What anglers told DWR.</b> Nobody has checked these for Ranger Hawk.</div>${list.slice(0, 3).map(row).join('')}</div>
-    ${rest.length ? `<details class="fgroup"><summary>${rest.length} more angler report${rest.length === 1 ? '' : 's'}</summary><div class="fstretch">${rest.map(row).join('')}</div></details>` : ''}`;
+    ${rest.length ? `<details class="fgroup"><summary>${rest.length} more angler report${rest.length === 1 ? '' : 's'}</summary><div class="fstretch">${rest.map(row).join('')}</div></details>` : ''}${maybe ? F_MAYBE : ''}`;
 }
 /* Page 12 of the guidebook: fish may be bait only as its list allows, and some of the list goes
    by water. A bullet that names this water is shown; the whole list is one tap away. A water
@@ -797,7 +801,7 @@ function fBiteBait(ids) {
   const ed = fEdition(fNow()), named = (B.names || []).filter(n => n[1].some(id => ids.indexOf(id) >= 0)).map(n => B.items[n[0]]);
   const li = a => '<ul>' + a.map(i => `<li>${esc(i)}</li>`).join('') + '</ul>';
   const row = r => `<div class="frule"><span class="ftopic">${esc(r.head)}</span><span class="ftext">${esc(r.text)}${(r.items || []).length ? li(r.items) : ''}<span class="fdates">p. ${esc(r.page)}</span></span></div>`;
-  const all = ['bait-fish', 'bait-unlawful', 'bait-crayfish', 'bait-prepared', 'powerbait', 'bait-ais'].map(by).filter(Boolean), pp = all.map(r => r.page), lo = Math.min(...pp), hi = Math.max(...pp);
+  const all = ['bait-fish', 'bait-unlawful', 'bait-crayfish', 'bait-prepared', 'powerbait', 'bait-ais', 'chumming'].map(by).filter(Boolean), pp = all.map(r => r.page), lo = Math.min(...pp), hi = Math.max(...pp);
   return `<div class="fstretch"><div class="fwhere"><b>Fish as bait: the rule.</b> ${ed.current ? '' : 'As printed for ' + esc(FR._edition.year) + '. '}${named.length ? (named.length === 1 ? 'One line of the guidebook\'s list names this water. The other lines are in the fold below.' : named.length + ' lines of the guidebook\'s list name this water. The other lines are in the fold below.') : 'Some of the list goes by water. Look for yours before you use fish as bait.'}</div>
       <div class="frule"><span class="ftopic">${esc(B.head)}</span><span class="ftext">${esc(B.text)}${named.length ? li(named) : ''}<span class="fdates">guidebook p. ${esc(B.page)}</span></span></div></div>
     <details class="fgroup"><summary>The whole list, and the other bait rules <span class="fdates">guidebook p${lo === hi ? '. ' + esc(lo) : 'p. ' + esc(lo) + '-' + esc(hi)}</span></summary>
@@ -807,15 +811,16 @@ function fBiteHtml(ids, tackle) {
   const now = fNow(), got = ids.filter(fBiteOf);
   if (!got.length) return '';
   let h = `<div class="sec-title" id="biting" style="padding:0 16px">Where they're biting</div>
-    <p class="fine" style="padding:6px 16px 0"><b>The rules come first.</b> This is what DWR and anglers say about fishing here, not what is allowed.</p>`;
+    <p class="fine" style="padding:6px 16px 0"><b>The rules come first.</b> This is what DWR and anglers say about fishing here. A forecast can mention a limit or a closure that has ended, and an angler can name a bait that is not allowed.</p>`;
+  if (fDaysOld(FB.read, now) > F_READ_OLD) h += `<div class="warnbox" style="margin:12px 16px 0"><b>This part may be out of date.</b> DWR's page was last read on ${esc(fWhen(fDay(FB.read)))}. It may say something new.</div>`;
   if (tackle) h += `<div class="warnbox" style="margin:12px 16px 0"><b>A rule above speaks to bait or tackle at this water, or on part of it.</b> Read it before you use anything named below.</div>`;
   h += got.map(id => {
     const w = fBiteOf(id), p = FPL[id] || {};
     return `<div class="fbite">${got.length > 1 ? `<p class="fbname">${esc(p.n)}</p>` : ''}${w.al ? `<div class="warnbox"><b>DWR's page has a special alert for this water.</b> Read it there before you go.</div>` : ''}
-      ${w.f || (w.a || []).length ? fBiteForecast(w.f, now) + fBiteAnglers(w.a, now) : `<p class="fine">DWR's page had no forecast and no angler reports for this water when it was read on ${esc(fWhen(fDay(FB.read)))}.</p>`}
-      ${w.na ? `<div class="acts"><a class="btn ghost" href="https://dwrapps.utah.gov/fishing/?NA=${esc(encodeURIComponent(w.na))}" target="_blank" rel="noopener">DWR's guide to spots and bait</a></div>` : ''}</div>`;
+      ${w.f || w.u || (w.a || []).length ? fBiteForecast(w.f, now) + fBiteAnglers(w.a, now, w.u) : `<p class="fine">DWR's page had no forecast and no angler reports for this water when it was read on ${esc(fWhen(fDay(FB.read)))}.</p>`}
+      <div class="acts">${w.na ? `<a class="btn ghost" href="https://dwrapps.utah.gov/fishing/?NA=${esc(encodeURIComponent(w.na))}" target="_blank" rel="noopener">DWR's guide to spots and bait</a>` : `<a class="btn ghost" href="https://dwrapps.utah.gov/fishing/" target="_blank" rel="noopener">DWR's Fish Utah map</a>`}</div></div>`;
   }).join('');
-  h += `<p class="fine" style="padding:8px 16px 0">DWR's guide opens its Fish Utah map at this water, behind a welcome note. Tap Continue there. Where DWR has written up spots, depths, bait or lures, that is where they are. DWR's page was read on ${esc(fWhen(fDay(FB.read)))}.</p>`;
+  h += `<p class="fine" style="padding:8px 16px 0">${got.some(id => fBiteOf(id).na) ? 'DWR\'s guide opens its Fish Utah map at this water, behind a welcome note. Tap Continue there.' : 'DWR\'s map cannot be opened at this water by name. Look for it on the map.'} Where DWR has written up spots, depths, bait or lures, that is where they are. DWR's page was read on ${esc(fWhen(fDay(FB.read)))}.</p>`;
   h += fBiteBait(got);
   return h + `<p class="fine" style="padding:8px 16px 0">Shops post reports too: ${F_SHOPS.map(x => `<a href="${esc(x[1])}" target="_blank" rel="noopener">${esc(x[0])}</a>`).join(', ')}. Check the date on each one. Ranger Hawk is not paid for these links.</p>`;
 }

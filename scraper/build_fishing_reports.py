@@ -6,24 +6,27 @@ the places come from, read one request at a time:
   * fSetup            the name each water has in the map's own list, which its ?NA= link needs
   * GetRegionReports  DWR's current forecast for every water, with the date DWR last updated it
   * GetUniqueWSID     which waters carry a DWR "Special Alert" (only that there is one is kept)
-  * GetPublicData     the reports anglers posted, for the waters that have any
+  * GetPublicData     the reports anglers posted, for the waters that have any, and for the few waters
+                      DWR gives a rating but leaves out of its forecast list (so nothing counts theirs)
 
-What DWR's terms allow (utah.gov/support/disclaimer.html, the Terms of Use every DWR page links,
-read 2026-12-28): anyone may copy the information "for personal or informational use ... if the
+What DWR's terms allow (utah.gov/support/disclaimer.html, the Terms of Use linked at the foot of
+wildlife.utah.gov; the map itself links none; read 2026-12-28): anyone may copy the information "for personal or informational use ... if the
 documents are not modified in any respect". So a forecast is kept WHOLE and word for word, or not
 at all. Its bold, links and line breaks are kept; a picture is left out and the app says so.
 
 What is never kept:
-  * a forecast that prints a private phone number, an email address or a street address (this repo
-    is public). The water then says that DWR has a forecast and links to it. A DWR office or hotline
-    number inside DWR's own text stays, as in the rules.
+  * a forecast that prints a phone number not on the short list of DWR offices, an email address, a
+    street address, or a word that points at a landowner (this repo is public and nobody reads the file
+    before it goes out). The water then says that DWR has a forecast and links to it.
+  * a forecast with a brace or a piece of tag in its words, which would stop the page build.
   * from an angler's report: anything but the date fished, the catch, the bait or lure, shore or
     boat, the hours and the score. DWR's form has no name or free text; if one is ever added it is
-    not read. A report with a value DWR's form does not offer is dropped.
+    not read. A report whose date, score, fish or bait is not one DWR's form offers is dropped, and the
+    app then never says that there are no reports. Odd hours, boat or length are only left out.
 
 Nothing here is a rule, and nothing here is Ranger Hawk's advice. Keeps the last good file: a list
-that cannot be read, or that has shrunk, exits 1 and leaves the file as it was, so the date the app
-prints beside the block stays true. The daily refresh runs this with continue-on-error.
+that cannot be read, has lost a field, or is shorter than the floors below exits 1 and leaves the file
+as it was, so the date the app prints beside the block stays true. The daily refresh runs this with continue-on-error.
 Standard library only.
 
     python3 scraper/build_fishing_reports.py        (about a minute: one request a second)
@@ -46,12 +49,16 @@ MAP = "https://dwrapps.utah.gov/fishing/"
 UA = {"User-Agent": "ranger-hawk/1.0 (rangerhawk.com; personal reference)"}   # as the other builders
 PAUSE = 1.0
 MIN_NAMES, MIN_WATERS, MIN_TEXTS = 200, 150, 100   # 296, 243 and 192 on 2026-12-28
+MANY = 10                                          # waters with reports yesterday and none today is a broken read
+# Fields every row has; without one the answer would read as "nothing there". DWR leaves the others out of a row that has none.
+REGION, ALERTS, REPORT = {"waterSgmId", "updateDate", "publicCount"}, {"Water_SGM_ID"}, {"status", "fishedDate", "rateOverall", "speciesArray", "lureArray"}
 
 # DWR's rating form, read 2026-12-28. The last number of each list means "or more", and the
 # first length means "or less"; the app prints it that way.
 METHODS = {"Shore", "Motorboat", "Non motorized", "Ice"}
 MAX_CAUGHT, MIN_LEN, MAX_LEN, MAX_HOURS = 8, 4, 36, 8
-WORDS = re.compile(r"[A-Za-z][A-Za-z /()'-]{1,40}")
+# A fish or bait name: plain letters, and none of the words test_pages.js keeps off the site, which would stop the refresh.
+WORDS = re.compile(r"(?!.*\b(?:official(?:ly)?|verified|licensed|endorsed|certified|guarantee[ds]?|today|now)\b)[A-Za-z][A-Za-z /()'-]{1,40}", re.I)
 
 
 class ReportsError(Exception):
@@ -177,23 +184,27 @@ def _strip(markup):
     return html.unescape(re.sub(r"<[^>]*>", "", markup))
 
 
-PHONE = re.compile(r"(?<!\d)(?:\+?1[-. ]?)?\(?\d{3}\)?[-. ]{1,2}\d{3}[-. ]\d{4}(?!\d)")
-AGENCY = re.compile(r"\b(?:DWR|UDWR|Division of Wildlife|hotline|poach|State Parks?|Forest Service|sheriff)\b", re.I)
+# Ten digits however they are spaced, or a seven-digit number with its dash or dot.
+PHONE = re.compile(r"(?<![\d-])(?:\+?1[\s.\-\u2010-\u2015]*)?\(?\d{3}\)?[\s.\-\u2010-\u2015]*\d{3}[\s.\-\u2010-\u2015]*\d{4}(?![\d-])|(?<![\d-])\d{3}[.\-\u2010-\u2015]\d{4}(?![\d-])")
+# DWR's own offices and its poaching hotline, as config.json holds them, and the Vernal office.
+OFFICES = {"8015384700", "8014915678", "8014762740", "4358656100", "4356133700", "8006623337", "4357819453"}
 EMAIL = re.compile(r"[\w.+-]+@[\w-]+\.[\w.]+")
-STREET = re.compile(r"\b\d{1,5} (?:[NSEW]\.?|North|South|East|West) (?:\d{1,5}|[A-Z][a-z]+) ?(?:[NSEW]\b|North|South|East|West|St|Street|Ave|Avenue|Rd|Road|Dr|Drive|Ln|Lane)\b")
+STREET = re.compile(r"\b\d{1,5}\s+(?:(?:[NSEW]\.?|North|South|East|West)\s+)?(?:(?:\d{1,5}|[A-Z][\w.']*)\s+){0,3}?"
+                    r"(?:Street|St|Avenue|Ave|Road|Rd|Drive|Dr|Lane|Ln|Boulevard|Blvd|Circle|Court|Ct|Way)\b"
+                    r"|\b\d{1,5}\s+(?:[NSEW]\.?|North|South|East|West)\s+\d{1,5}\s+(?:[NSEW]\b|North|South|East|West)")
+OWNER = re.compile(r"\b(?:land\s?|property\s)?owners?\b|\b(?:Mr|Mrs|Ms)\.? [A-Z]", re.I)
+MARKUP = re.compile(r"[{}]|</?[A-Za-z!]|[A-Za-z]/?>")
 
 
 def private(text):
-    """What in this text may not be copied into a public repo, or None. A phone number is an
-    agency's when the hundred characters before it say so."""
-    for m in PHONE.finditer(text):
-        if not AGENCY.search(text[max(0, m.start() - 100):m.start()]):
-            return "a phone number"
+    """What in this text may not be copied into a public repo, or None."""
+    if any(re.sub(r"\D", "", m.group(0))[-10:] not in OFFICES for m in PHONE.finditer(text)):
+        return "a phone number that is not a DWR office's"
     if any(not m.group(0).lower().rstrip(".").endswith("utah.gov") for m in EMAIL.finditer(text)):
         return "an email address"
     if STREET.search(text):
         return "a street address"
-    return None
+    return "something about a landowner" if OWNER.search(text) else None
 
 
 # ------------------------------------------------------- anglers' reports ----
@@ -266,6 +277,10 @@ def build(places, setup, region, alerts, public, prev, today):
         raise ReportsError(f"DWR's list of waters has {len(names)} names, fewer than {MIN_NAMES}")
     if not isinstance(region, list) or len(region) < MIN_WATERS or sum(1 for x in region if x.get("reportData")) < MIN_TEXTS:
         raise ReportsError("DWR's forecast list is not the list this reader knows")
+    for what, rows, need in (("forecast", region, REGION), ("alert", alerts or [], ALERTS), ("report", [r for raw in public.values() for r in raw or []], REPORT)):
+        gone = sorted({k for x in rows for k in need if not isinstance(x, dict) or k not in x})
+        if gone:
+            raise ReportsError(f"DWR's {what} list has lost a field this reader needs: " + ", ".join(gone))
     na, now = link_names(names), {str(x.get("waterSgmId")): x for x in region}
     alerted = {str(x.get("Water_SGM_ID")) for x in alerts or [] if (x.get("specialMessage") or "").strip()}
     old, notes, waters = (prev or {}).get("waters") or {}, [], {}
@@ -284,7 +299,8 @@ def build(places, setup, region, alerts, public, prev, today):
         if text and _strip(text).strip():
             w["f"] = {"d": day} if day and day <= today else {}
             try:
-                why = private(re.sub(r"\s+", " ", _strip(text)))
+                words = re.sub(r"\s+", " ", _strip(text))
+                why = private(words) or ("a brace or a piece of a tag" if MARKUP.search(words) else None)
                 if why:
                     raise ReportsError("it prints " + why)
                 w["f"]["t"], pictures = runs_of(text)
@@ -297,10 +313,15 @@ def build(places, setup, region, alerts, public, prev, today):
         got = (old.get(wid) or {}).get("a", []) if raw is None else [r for r in (report_of(r, today) for r in raw) if r]
         if raw and len(got) < len(raw):
             notes.append(f"{p['id']} {p['n']!r}: {len(raw) - len(got)} angler report(s) not kept, a value DWR's form does not offer")
+        if raw is None or len(got) < len(raw):
+            w["u"] = 1                        # there may be more on DWR's page than the app holds
         if got:
             w["a"] = sorted(got, key=lambda r: (r["d"], json.dumps(r, sort_keys=True)), reverse=True)
         if w:
             waters[wid] = w
+    for k, few, what in (("a", MANY, "angler report"), ("al", MANY // 2, "alert")):
+        if not any(w.get(k) for w in waters.values()) and sum(1 for w in old.values() if w.get(k)) >= few:
+            raise ReportsError(f"every {what} has gone since the last read")
     out = {
         "_source": MAP,
         "_note": "DWR's forecasts are DWR's words, whole and unchanged, with the date DWR last updated each. The reports are what "
@@ -325,11 +346,12 @@ def main():
             alerts = get(MAP + "GetUniqueWSID", form={})
         except ReportsError as e:             # yesterday's flags are better than none
             print("  WARN:", e)
-            alerts = [{"Water_SGM_ID": k, "specialMessage": "kept"} for k, w in ((prev or {}).get("waters") or {}).items() if w.get("al")]
+            alerts = [{"Water_SGM_ID": k, "RATING": "0", "specialMessage": "kept"} for k, w in ((prev or {}).get("waters") or {}).items() if w.get("al")]
         ours, public = {p["id"][1:] for p in places if p.get("src") == "planner"}, {}
-        for x in region if isinstance(region, list) else []:
-            wid = str(x.get("waterSgmId"))
-            if not x.get("publicCount") or wid not in ours:
+        listed = {str(x.get("waterSgmId")): x.get("publicCount") for x in (region if isinstance(region, list) else [])}
+        rated = {str(x.get("Water_SGM_ID")) for x in alerts if str(x.get("RATING") or "0") != "0"}
+        for wid in [k for k, n in listed.items() if n] + sorted(rated - set(listed)):
+            if wid not in ours:
                 continue
             time.sleep(PAUSE)
             try:

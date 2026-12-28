@@ -71,7 +71,7 @@ vm.runInContext(fs.readFileSync(D('state.js'), 'utf8'), box);   // the chosen to
 { const src = fs.readFileSync(D('app.js'), 'utf8'); vm.runInContext(src.slice(src.indexOf('function inRing'), src.indexOf('async function whereAmI')), box); }
 vm.runInContext(fs.readFileSync(D('finder.js'), 'utf8') + '\n;this.fParse = fParse; this.vFind = vFind; this.fq = fq;', box);
 vm.runInContext(fs.readFileSync(D('fishing.js'), 'utf8') +
-  '\n;this.T = { bite(b) { FB = b; fBiteState = b ? "ready" : "idle"; }, biteOf: ids => fBiteHtml(ids, false), FBYW: () => FBYW, set(r, p, n) { FR = r; FP = p || F_NOPLACES(); FNT = n; fNames = null; if (r) fishIndex(); }, fUtah, fNow, fDayAfter, fFlip, fStale, fOpens, fPlaceChips, fPlaceRes, fGroupsFor, fSpearFor, fKokaneeNow, fStatewideHtml, fishRun, fDrive, fTokens, FTWIN: () => FTWIN, linked: () => FLINKED, fPoint, fSpan, fResolve, fSummary, fAmendState, fNotices, fishParse, fishWaterIn, fishMatches, fRuleNow, fHeld, fUnreadFor, fChips, fEdition, fStanding, fish, FW: () => FW, FAM: () => FAM, FPL: () => FPL, vFish, sheetFishWater, sheetFishPlace, cardFish, fishAnswer, fHuntOffer, F_FISH, fWaterNames: () => { fWaterNames(); return [fNames, fShort]; } };', box);
+  '\n;this.T = { bite(b) { FB = b; fBiteState = b ? "ready" : "idle"; }, biteOf: ids => fBiteHtml(ids, false), F_TACKLE, FBYW: () => FBYW, set(r, p, n) { FR = r; FP = p || F_NOPLACES(); FNT = n; fNames = null; if (r) fishIndex(); }, fUtah, fNow, fDayAfter, fFlip, fStale, fOpens, fPlaceChips, fPlaceRes, fGroupsFor, fSpearFor, fKokaneeNow, fStatewideHtml, fishRun, fDrive, fTokens, FTWIN: () => FTWIN, linked: () => FLINKED, fPoint, fSpan, fResolve, fSummary, fAmendState, fNotices, fishParse, fishWaterIn, fishMatches, fRuleNow, fHeld, fUnreadFor, fChips, fEdition, fStanding, fish, FW: () => FW, FAM: () => FAM, FPL: () => FPL, vFish, sheetFishWater, sheetFishPlace, cardFish, fishAnswer, fHuntOffer, F_FISH, fWaterNames: () => { fWaterNames(); return [fNames, fShort]; } };', box);
 const T = box.T;
 const R = load('fishing_rules.json'), P = load('fishing_places.json'), NRAW = load('fishing_notices.json');
 /* N is UDWR's list as the rules were built from it. A notice nobody has read in yet is
@@ -559,11 +559,23 @@ ok('every water a general rule names is an entry', R.statewide.rules.concat(R.sp
   /* the real file */
   const day = /^20\d\d-\d\d-\d\d$/, W = Object.entries(REAL.waters);
   ok('the real file: a date read, and only waters the app has', [day.test(REAL.read), W.filter(([k]) => !P.places.some(p => p.id === 'p' + k && p.src === 'planner')).length], [true, 0]);
-  ok('the real file: every place built from DWR\'s map has a link name with nothing in it that breaks DWR\'s page', own.filter(id => !(REAL.waters[id.slice(1)] || {}).na || /['"<\\]/.test(REAL.waters[id.slice(1)].na)), []);
+  /* DWR can drop a water from its list any night. That water loses its link; the refresh goes on. */
+  ok('the real file: no link name holds anything that breaks DWR\'s page, and nearly every place has one', [W.filter(([, w]) => w.na && /['"<\\]/.test(w.na)).map(x => x[0]), own.filter(id => (REAL.waters[id.slice(1)] || {}).na).length >= 200], [[], true]);
   ok('the real file: every forecast is runs of text with a date no later than the day read, or a note that it was not copied', W.filter(([, w]) => w.f && !(w.f.no || (w.f.t && w.f.t.length && w.f.t.every(r => Array.isArray(r) && r.length <= 3 && r.every(x => typeof x === 'string') && !/[<>]\/?[a-z]+>/i.test(r[0] || '') && (!r[2] || /^https?:\/\//.test(r[2]))) && (!w.f.d || (day.test(w.f.d) && w.f.d <= REAL.read))))).map(x => x[0]), []);
   ok('the real file: an angler\'s report holds the date, catch, bait, method, hours and score and nothing else', W.filter(([, w]) => (w.a || []).some(r => Object.keys(r).some(k => 'domhcl'.indexOf(k) < 0 || k.length !== 1) || !day.test(r.d) || r.d > REAL.read)).map(x => x[0]), []);
   T.bite(REAL);
-  ok('the real file: every place built from DWR\'s map has the block, with its link', own.filter(id => !/href="https:\/\/dwrapps\.utah\.gov\/fishing\/\?NA=[^"]+"/.test(bite(place(id)))), []);
+  ok('the real file: every water in it has the block, with a link to DWR\'s map', own.filter(id => REAL.waters[id.slice(1)] && !(REAL.waters[id.slice(1)].na ? /href="https:\/\/dwrapps\.utah\.gov\/fishing\/\?NA=[^"]+"/ : /href="https:\/\/dwrapps\.utah\.gov\/fishing\/"/).test(bite(place(id)))), []);
+  /* Every rule in the guidebook that names a bait, a hook or a lure is known to F_TACKLE or is on this list of ones read and left out. */
+  const TACKLE = /\bbaits?\b|\bartificial|\bhooks?\b|\blures?\b|\bfl(?:y|ies)\b|\bshad\b|\bcorn\b|\bminnows?\b|\bcrayfish\b|\bscent/i, line = r => [r.text].concat(r.items || []).join(' ');
+  const quiet = []; R.waters.forEach(w => { const all = [].concat(w.rules || [], ...(w.reaches || []).map(x => x.rules || [])); if (all.some(r => TACKLE.test(line(r))) && !all.some(r => T.F_TACKLE.test(line(r)))) quiet.push(w.id); });
+  ok('no water with a rule on bait, hooks or lures goes without the pointer to it', quiet, []);
+  /* DWR leaves old forecasts up: a limit in one can be long over. */
+  const says = t => bite((T.bite(made({ 340: { na: 'x', f: { d: '2026-12-02', t } } })), place('p340')));
+  ok('a forecast that speaks of a limit or a closure says to go by the rules, and one that does not is left alone', [[['The limit is 8 trout until Dec. 31.']], [['The lake is '], ['closed', 'b'], [' now.']], [['Ice fishing is good in open water.']]].map(t => /This forecast may speak about a rule/.test(says(t))), [true, true, false]);
+  T.bite(made({ 340: { u: 1 }, 383: { na: 'x', u: 1, a: [{ d: '2026-12-20', o: 3 }] } }));
+  ok('where a report was not read the sheet never says there are none', ['p340', 'p383'].map(id => [/may have angler reports for this water that are not shown here/.test(bite(place(id))), /no angler reports/i.test(bite(place(id)))]), [[true, false], [true, false]]);
+  ok('a water DWR\'s list no longer names gets the plain map link and is told so', [/href="https:\/\/dwrapps\.utah\.gov\/fishing\/" /.test(bite(place('p340'))), /cannot be opened at this water by name/.test(bite(place('p340'))), /Tap Continue/.test(bite(place('p340')))], [true, true, false]);
+  ok('a read more than a week old says the block is out of date', (() => { const j = made({ 340: { na: 'x' } }); T.bite(j); const a = /This part may be out of date/.test(bite(place('p340'))); T.bite(Object.assign({}, j, { read: '2026-12-20' })); return [a, /This part may be out of date\.<\/b> DWR's page was last read on Dec 20, 2026/.test(bite(place('p340')))]; })(), [false, true]);
   T.bite(null);
 }
 

@@ -670,39 +670,51 @@ that lies more than 15 miles from its own point for the water is not used.
 
 ### Where they're biting (since v63)
 
-Each water that has a page on UDWR's Fish Utah map carries a "Where they're biting"
-block: on its place sheet, on its guidebook water's sheet, and on its static page.
-Ranger Hawk writes no advice of its own there. The block holds, in this order:
+Each water on UDWR's Fish Utah map carries a "Where they're biting" block: on its place
+sheet, on its guidebook water's sheet, and on its static page. Ranger Hawk writes no
+advice of its own there. The block holds, in this order:
 
-1. **A link to UDWR's own page** for the water (`https://dwrapps.utah.gov/fishing/?NA=<name>`).
+1. **A warning that it is not the rules.** A forecast can mention a limit or a closure
+   that has ended. A second one points up when the water's own rules speak to bait or tackle
+   (`F_TACKLE`; a test reads every water's rules for a bait, hook or lure rule it misses).
+2. **UDWR's forecast**, folded, whole and word for word, with UDWR's date. More than 90 days
+   old says so. One that uses a word like limit, closed or harvest (`F_LAWFUL`) says to go
+   by the rules: UDWR leaves old ones up, and one from 2021 still gives a raised limit.
+   The page never prints part of a forecast. UDWR's website links Utah's terms of use, which
+   allow a copy for "personal or informational use" when "the documents are not modified in any
+   respect" (https://www.utah.gov/support/disclaimer.html, read 2026-12-28). Pictures are left
+   out, and the block says so. **Read those terms again before Ranger Hawk takes any money.**
+3. **What anglers told UDWR**: the date fished, shore, boat or ice, hours, catch, and the bait or
+   lure picked from UDWR's list. More than 30 days old says so. UDWR's form takes no name and no
+   free text, and the builder reads only the fields it knows. All 92 reports first read
+   were under 60 days old, so UDWR seems to drop them after that.
+4. **A link to UDWR's own page** for the water (`https://dwrapps.utah.gov/fishing/?NA=<name>`).
    UDWR's page finds a water by its name in its own list, so the builder keeps that name.
    A few names hold an apostrophe or markup that breaks UDWR's page; those are cut to a
-   shorter piece that still finds that one water.
-2. **UDWR's forecast**, folded, whole and word for word, with UDWR's date beside it. More than 90
-   days old says so. The page never prints part of one: UDWR's terms of use allow a copy for
-   "personal or informational use" when "the documents are not modified in any respect"
-   (https://www.utah.gov/support/disclaimer.html, read 2026-12-28). Pictures are left out, and
-   the block says so. A forecast that carries a private phone number, email or street address
-   is not kept, and the block says to read it on UDWR's page. **Read those terms again before
-   Ranger Hawk takes any money.**
-3. **What anglers told UDWR**: the date fished, shore, boat or ice, hours, catch, and the bait or
-   lure picked from UDWR's list. UDWR's form takes no name and no free text, and the builder reads only
-   the fields it knows. More than 30 days old says so. UDWR drops a report after about 60 days.
-4. **The bait rules**, in the guidebook's words with the page: the rules of that water that
-   speak to bait, corn and the other prepared baits (p. 13), fish as bait (p. 12), and dead
-   yellow perch where the guidebook's list names the water. The list is matched to places by
-   hand in `statewide.json` (`names`), and the build stops if the printed list and the
-   matched one differ. "Gunnison Reservoir" is matched to no place, and the reason is beside it.
-5. **Links to two tackle shops' report pages.** Links only. Their words are never copied.
+   shorter piece that still finds that one water. A water UDWR drops from its list gets
+   a link to the map instead.
+5. **The guidebook's bait rules**, in its words with the page: fish as bait and corn (p. 12),
+   prepared baits, invasive species and chumming (p. 13). Where a line of the p. 12 list
+   names the water, that line is shown in the open. The list is matched to places by hand in
+   `statewide.json` (`names`), and the build stops if the printed list and the matched one
+   differ. "Gunnison" is matched to no place, and the reason is beside it.
+6. **Links to two tackle shops' report pages.** Links only. Their words are never copied.
 
-`python3 scraper/build_fishing_reports.py` reads UDWR's map at one request a second, about a
-minute in all, and is in the daily job. A failed read, or a list that has shrunk, keeps
-the last good file and does not turn the run red; the block prints the day it was read, so
-an old file shows its age. The phone asks for the file beside the rules and never waits for
-it: with no file a sheet is the one it was before, with no block and no button. Tests:
-`scraper/test_fishing_reports.py` (made-up waters) and the "where they're biting" part of
-`test_fishing.js`. `test_pages.js` does not sweep UDWR's forecast for Ranger Hawk's own
-wording rules, and only text that equals a forecast in the file is let off.
+`python3 scraper/build_fishing_reports.py` reads UDWR's map at one request a second, a
+little over a minute in all, and is in the daily job. **Nobody reads the file before it goes out**, so
+the builder keeps no forecast that holds a phone number other than a UDWR office's (`OFFICES`), an
+email, a street address, a word about an owner, or a brace or piece of a tag. The water then
+says that UDWR has a forecast and links to it. A person's name with none of those beside it
+is not caught.
+
+A read that fails, comes back shorter than fixed floors, has lost a field, or has lost every
+angler report or every alert at once keeps the last good file and does not turn the run red. The
+block prints the day the page was read and warns after a week. The phone asks for the file
+beside the rules and never waits for it: with no file a sheet is the one it was before, with
+no block and no button. Tests: `scraper/test_fishing_reports.py` (made-up waters) and the
+"where they're biting" part of `test_fishing.js`. `test_pages.js` does not sweep UDWR's
+forecast for Ranger Hawk's own wording rules, and only text that equals a forecast in the
+file is let off.
 
 ### Audits
 

@@ -19,6 +19,10 @@ def report(**over):
     return r
 
 
+def alert(water, words, rating="0"):
+    return {"Water_SGM_ID": water, "RATING": rating, "specialMessage": words}
+
+
 def answers(n=300, **first):
     """DWR's three lists for n invented waters; `first` changes the forecast row of water 1."""
     setup = {"nameListId": list(range(1, n + 1)), "nameList": [f"Water {i:03d}" for i in range(1, n + 1)]}
@@ -47,13 +51,16 @@ class Words(unittest.TestCase):
         self.assertEqual(B.runs_of("<ul><li>one</li><li>two</li></ul>")[0], [["\u2022 one"], [], ["\u2022 two"]])
 
     def test_private_details(self):
-        self.assertIsNone(B.private("Call the DWR hotline at 555-555-0100."))
-        self.assertIsNone(B.private("Fish 40-60 feet deep, 2-3 inch jigs, 100-200 yards out, in 2026."))
-        self.assertEqual(B.private("Call the owner at 555-555-0100."), "a phone number")
-        self.assertEqual(B.private("Call the owner at (555) 555-0100."), "a phone number")
+        for ok in ("Call the DWR hotline at 800-662-3337.", "Fish 40-60 feet deep, 2-3 inch jigs, 100-200 yards out, in 2026.", "Write to someone@utah.gov.",
+                   "Try 1000-1500 feet off the dam from 2025-2026.", "DWR stocked 12000 fish on State Road 25.", "Mile 12 of Highway 25"):
+            self.assertIsNone(B.private(ok), ok)
+        for n in ("555-555-0100", "(555) 555-0100", "(555)555-0100", "555\u2013555\u20130100", "5555550100", "555.555.0100", "+1 555 555 0100", "555-0100"):
+            self.assertEqual(B.private(f"Ask at the State Park or DWR office, {n}."), "a phone number that is not a DWR office's", n)
         self.assertEqual(B.private("Write to someone@example.com."), "an email address")
-        self.assertIsNone(B.private("Write to someone@utah.gov."))
-        self.assertEqual(B.private("Park at 120 North Main Street."), "a street address")
+        for a in ("120 North Main Street", "1234 Main Street", "1234 Old Mill Rd", "120 N 300 W", "77 Lakeside Drive"):
+            self.assertEqual(B.private(f"Park at {a}."), "a street address", a)
+        for o in ("Ask the landowner first.", "The owner lets anglers in.", "See Mr. Example at the gate."):
+            self.assertEqual(B.private(o), "something about a landowner", o)
 
 
 class Reports(unittest.TestCase):
@@ -67,7 +74,7 @@ class Reports(unittest.TestCase):
     def test_a_value_the_form_does_not_offer_drops_the_report(self):
         for bad in (report(status="N"), report(fishedDate="Jan 5, 2027"), report(fishedDate="soon"), report(rateOverall=9),
                     report(speciesArray=[{"speciesName": "Rainbow Trout", "numberCaught": 99}]),
-                    report(speciesArray=[{"speciesName": "<b>x</b>", "numberCaught": 1}]), report(lureArray=[{"lureName": "call 555-555-0100"}])):
+                    report(speciesArray=[{"speciesName": "<b>x</b>", "numberCaught": 1}]), report(lureArray=[{"lureName": "call 555-555-0100"}]), report(lureArray=[{"lureName": "Certified Bait"}])):
             self.assertIsNone(B.report_of(bad, TODAY))
 
     def test_an_empty_catch_and_no_lure_are_left_out(self):
@@ -86,7 +93,7 @@ class Links(unittest.TestCase):
 class Build(unittest.TestCase):
     def test_a_whole_file(self):
         places, setup, region = answers()
-        out, notes = B.build(places, setup, region, [{"Water_SGM_ID": 2, "specialMessage": "x"}, {"Water_SGM_ID": 3, "specialMessage": " "}],
+        out, notes = B.build(places, setup, region, [alert(2, "x"), alert(3, " ")],
                              {"1": [report(fishedDate="Dec 1, 2026"), report()]}, None, TODAY)
         self.assertEqual((out["read"], len(out["waters"]), notes), (TODAY, 300, []))
         self.assertEqual(out["waters"]["1"]["f"], {"d": "2026-12-02", "t": [["Winter:", "b"], [" Words 1."]]})
@@ -98,6 +105,34 @@ class Build(unittest.TestCase):
         out, notes = B.build(places, setup, region, [], {}, None, TODAY)
         self.assertEqual(out["waters"]["1"]["f"], {"d": "2026-12-02", "no": 1})
         self.assertNotIn("555", json.dumps(out) + " ".join(notes))
+
+    def test_a_forecast_that_would_stop_the_page_build_is_not_kept(self):
+        for bad in ("Use {bait} here.", "Fish &lt;br&gt; here.", "Fish &lt;b&gt;here."):
+            places, setup, region = answers(reportData=bad)
+            self.assertEqual(B.build(places, setup, region, [], {}, None, TODAY)[0]["waters"]["1"]["f"], {"d": "2026-12-02", "no": 1})
+
+    def test_a_water_that_leaves_dwrs_list_only_loses_its_link(self):
+        places, setup, region = answers()
+        setup = {"nameListId": setup["nameListId"][1:], "nameList": setup["nameList"][1:]}
+        out, notes = B.build(places, setup, region, [], {}, None, TODAY)
+        self.assertEqual((sorted(out["waters"]["1"]), len(out["waters"]), len(notes)), (["f"], 300, 1))
+
+    def test_a_dropped_report_is_never_no_reports(self):
+        places, setup, region = answers()
+        W = B.build(places, setup, region, [], {"1": [report(rateOverall=9)], "2": None, "3": [], "4": [report()]}, None, TODAY)[0]["waters"]
+        self.assertEqual([(W[k].get("u"), len(W[k].get("a", []))) for k in "1234"], [(1, 0), (1, 0), (None, 0), (None, 1)])
+
+    def test_a_lost_field_or_every_report_gone_is_refused(self):
+        places, setup, region = answers()
+        prev = {"waters": {str(i): {"a": [{"d": "2026-12-01", "o": 3}]} for i in range(1, 12)}}
+        cut = lambda rows, k: [{a: b for a, b in x.items() if a != k} for x in rows]
+        for args in ((cut(region, "publicCount"), [], {}), (region, cut([alert(1, "x")], "Water_SGM_ID"), {}), (region, [], {"1": cut([report()], "fishedDate")})):
+            with self.assertRaisesRegex(B.ReportsError, "lost a field"):
+                B.build(places, setup, *args, None, TODAY)
+        with self.assertRaisesRegex(B.ReportsError, "every angler report has gone"):
+            B.build(places, setup, region, [], {}, prev, TODAY)
+        with self.assertRaisesRegex(B.ReportsError, "every alert has gone"):
+            B.build(places, setup, region, [], {}, {"waters": {str(i): {"al": 1} for i in range(1, 7)}}, TODAY)
 
     def test_a_blank_forecast_is_no_forecast(self):
         places, setup, region = answers(reportData=" <br> \n")
