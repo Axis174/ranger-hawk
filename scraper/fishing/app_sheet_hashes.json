@@ -1,15 +1,15 @@
 {
   "baseline": {
-    "commit": "ebdb00b345676291de0f5950c8ec9b770bc10bde",
-    "fishing_sha256": "d5e19f62e6e8fd8756a20ac35c2bc08dac4b764428aa13c56b10151a46a2db70",
+    "commit": "435098d4dae21036c3c422ecc29a93653e304beb",
+    "fishing_sha256": "a61ffbc70cb9b7f2e9f2d20a959f61d458c6f7e88b32a6fea2c3ddb5f241b3c2",
     "clock": "2026-09-27T18:00:00.000Z",
     "notice_list": "built amendments, matching hashes, fresh at the stopped clock",
     "locale": "en-US"
   },
   "inputs": {
-    "fishing_rules.json": "dadb4867f9355cf439e9ac3b997551ed766085c27d7e4e04e2a282475b20e45c",
+    "fishing_rules.json": "e5cd3ccca596d018b31e1570fd02a82c9d70adee71f40b60b9193ec37785fb95",
     "fishing_places.json": "5728bf9dafaf8747076367884b67d6af41188cf889d6a5a2b290a4bd2d7de129",
-    "config.json": "972724fa8e48be87be387c68791a7411ac95f1d7ffb76a75aa6ee1607928705f"
+    "config.json": "756722eee6aa915f1fa2b7809fac3a0e8e96d11468b00246b3b6c1b3c133e388"
   },
   "zones": {
     "America/Denver": {

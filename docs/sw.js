@@ -8,7 +8,7 @@
 
    Data is network-first with a cache fallback: a live refresh wins when there
    is signal, and the last good copy is there when there is none. */
-const VERSION = 'ranger-hawk-v62';
+const VERSION = 'ranger-hawk-v63';
 const SHELL = [
   './', './index.html', './state.js', './app.js', './cams.js', './finder.js', './fishing.js', './contacts.js', './trip.js', './roads.js', './go.js', './picks.js', './stories.js', './directory.js', './site.js', './band.js', './styles.css', './fonts/BigShouldersDisplay-700-800.woff2', './fonts/HankenGrotesk-400-700.woff2', './fonts/IBMPlexMono-400.woff2', './fonts/IBMPlexMono-500.woff2', './fonts/IBMPlexMono-600.woff2', './data/ut/cam_rules.json', './data/ut/hunt_units_2026.json', './data/ut/landowner_tags.json',
   './units.js', './data/ut/hunt_table_2026.json', './forecast.js',
@@ -19,7 +19,7 @@ const SHELL = [
   './hunting/', './fishing/', './privacy/', './how-ranger-hawk-makes-money/', './directory/', './about/', './page.css',
   './data/ut/bird_access.json', './data/ut/seasons.json', './data/ut/config.json',
   './vendor/suncalc.js', './data/ut/lake_level.json', './data/ut/units_geo.json', './data/ut/snow.json', './data/ut/draw_odds.json', './data/ut/udot.json',
-  './data/ut/fishing_rules.json', './data/ut/fishing_places.json', './data/ut/fishing_notices.json', './data/ut/access_contacts.json', './data/ut/paid_links.json',
+  './data/ut/fishing_rules.json', './data/ut/fishing_places.json', './data/ut/fishing_notices.json', './data/ut/fishing_reports.json', './data/ut/access_contacts.json', './data/ut/paid_links.json',
   './data/ut/picks_questions.json', './data/ut/picks_results.json', './data/ut/stories.json', './data/ut/directory.json'
 ];
 

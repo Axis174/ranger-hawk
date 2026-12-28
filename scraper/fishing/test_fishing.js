@@ -71,7 +71,7 @@ vm.runInContext(fs.readFileSync(D('state.js'), 'utf8'), box);   // the chosen to
 { const src = fs.readFileSync(D('app.js'), 'utf8'); vm.runInContext(src.slice(src.indexOf('function inRing'), src.indexOf('async function whereAmI')), box); }
 vm.runInContext(fs.readFileSync(D('finder.js'), 'utf8') + '\n;this.fParse = fParse; this.vFind = vFind; this.fq = fq;', box);
 vm.runInContext(fs.readFileSync(D('fishing.js'), 'utf8') +
-  '\n;this.T = { set(r, p, n) { FR = r; FP = p || F_NOPLACES(); FNT = n; fNames = null; if (r) fishIndex(); }, fUtah, fNow, fDayAfter, fFlip, fStale, fOpens, fPlaceChips, fPlaceRes, fGroupsFor, fSpearFor, fKokaneeNow, fStatewideHtml, fishRun, fDrive, fTokens, FTWIN: () => FTWIN, linked: () => FLINKED, fPoint, fSpan, fResolve, fSummary, fAmendState, fNotices, fishParse, fishWaterIn, fishMatches, fRuleNow, fHeld, fUnreadFor, fChips, fEdition, fStanding, fish, FW: () => FW, FAM: () => FAM, FPL: () => FPL, vFish, sheetFishWater, sheetFishPlace, cardFish, fishAnswer, fHuntOffer, F_FISH, fWaterNames: () => { fWaterNames(); return [fNames, fShort]; } };', box);
+  '\n;this.T = { bite(b) { FB = b; fBiteState = b ? "ready" : "idle"; }, biteOf: ids => fBiteHtml(ids, false), FBYW: () => FBYW, set(r, p, n) { FR = r; FP = p || F_NOPLACES(); FNT = n; fNames = null; if (r) fishIndex(); }, fUtah, fNow, fDayAfter, fFlip, fStale, fOpens, fPlaceChips, fPlaceRes, fGroupsFor, fSpearFor, fKokaneeNow, fStatewideHtml, fishRun, fDrive, fTokens, FTWIN: () => FTWIN, linked: () => FLINKED, fPoint, fSpan, fResolve, fSummary, fAmendState, fNotices, fishParse, fishWaterIn, fishMatches, fRuleNow, fHeld, fUnreadFor, fChips, fEdition, fStanding, fish, FW: () => FW, FAM: () => FAM, FPL: () => FPL, vFish, sheetFishWater, sheetFishPlace, cardFish, fishAnswer, fHuntOffer, F_FISH, fWaterNames: () => { fWaterNames(); return [fNames, fShort]; } };', box);
 const T = box.T;
 const R = load('fishing_rules.json'), P = load('fishing_places.json'), NRAW = load('fishing_notices.json');
 /* N is UDWR's list as the rules were built from it. A notice nobody has read in yet is
@@ -489,7 +489,13 @@ ok('...and printed on every sheet and under Statewide', [/Free shafting is prohi
 
 /* ---- general rules, quoted by hand and read against pages 8 to 24 by an independent checker */
 const gr = id => R.statewide.rules.find(r => r.id === id);
-ok('39 general rules are held', R.statewide.rules.length, 39);
+ok('42 general rules are held', R.statewide.rules.length, 42);
+ok('fish as bait: the lead sentence and all nine bullets of p. 12, in the order printed', [gr('bait-fish').page, gr('bait-fish').text, gr('bait-fish').items.length, gr('bait-fish').items[1]],
+  [12, 'You may not use or possess bait in the form of fresh or frozen fish or fish parts, except as provided below:', 9, 'Dead yellow perch may be used as bait only in Big Sand Wash, Deer Creek, Echo, Fish Lake, Gunnison, Hyrum, Johnson, Jordanelle, Mantua, Mill Meadow, Newton, Pineview, Red Fleet, Rockport, Starvation, Utah Lake, Willard Bay and Yuba reservoirs.']);
+ok('fish as bait: every bullet that says "only in" is matched to places, and no other bullet is', gr('bait-fish').names.map(n => n[0]), gr('bait-fish').items.map((x, i) => /\bonly in\b/.test(x) ? i : -1).filter(i => i >= 0));
+/* Worked out by hand from p. 12. Gunnison is on the page and matched to no place: see names_none in statewide.json. */
+ok('fish as bait: the places the perch sentence names', gr('bait-fish').names[1][1].map(id => (P.places.find(p => p.id === id) || {}).n),
+  ['Big Sand Wash', 'Deer Creek Reservoir', 'Echo Reservoir', 'Fish Lake', 'Hyrum Reservoir', 'Johnson Reservoir', 'Jordanelle Reservoir', 'Mantua Reservoir', 'Mill Meadow Reservoir', 'Newton Reservoir', 'Pineview Reservoir', 'Red Fleet Reservoir', 'Rockport Reservoir', 'Starvation Reservoir', 'Utah Lake', 'Willard Bay Reservoir', 'Yuba Reservoir & State Park']);
 ok('artificial light is allowed when angling, with the pointer to the spearfishing rule (pp. 11-12)', gr('light').text, 'The use of artificial light is allowed when angling statewide. (Important: See page 19 for Underwater spearfishing rules regarding artificial light.)');
 ok('two poles: the paragraph goes on to say when more lines may be used (p. 11)', [/You may use additional lines or hooks when you are:$/.test(gr('two-poles').text), gr('two-poles').items.length, /^Ice fishing at Flaming Gorge, Porcupine and Causey reservoirs and Pelican Lake\./.test(gr('two-poles').items[2])], [true, 3, true]);
 ok('hooks on a line: the sentence is whole (p. 11)', /This does not apply to setlines; please see page 13 of this guide for more information about fishing with a setline\.$/.test(gr('hooks').text), true);
@@ -501,6 +507,65 @@ ok('Flaming Gorge\'s sheet carries the reciprocal permit rule and the ice-fishin
 ok('Strawberry Reservoir\'s sheet carries the rule on filleting trout and salmon', /General rules that name this water[\s\S]*At Strawberry Reservoir, Scofield Reservoir, Lost Creek Reservoir and Panguitch Lake, you may not fillet trout and salmon/.test(sheet('strawberry-reservoir-wasatch', '2026-09-27T12:00')), true);
 ok('a water no general rule names has no such section', /General rules that name this water/.test(sheet('moon-lake-duchesne', '2026-09-27T12:00')), false);
 ok('every water a general rule names is an entry', R.statewide.rules.concat(R.spear.general).reduce((a, r) => a.concat((r.waters || []).filter(w => !T.FW()[w])), []), []);
+
+/* ---- where they're biting: DWR's forecast and anglers' reports (docs/data/ut/fishing_reports.json).
+        The words are DWR's and change overnight, so what a sheet says is checked on a made-up file, and
+        the real one only for what the reader promises about its shape. */
+{
+  const REAL = load('fishing_reports.json'), when = '2026-12-28T12:00';
+  const place = id => { T.fish.now = when; const h = T.sheetFishPlace(P.places.find(p => p.id === id)); T.fish.now = null; return h; };
+  const water = id => { T.fish.now = when; const h = T.sheetFishWater(id); T.fish.now = null; return h; };
+  const bite = h => { const i = h.indexOf('id="biting"'); return i < 0 ? '' : h.slice(i, h.indexOf('is not paid for these links.', i)); };
+  T.bite(null);                                       // an earlier test asked for the file, and this phone has no network
+  ok('with no reports file a sheet has no block and no button', [bite(place('p340')), /data-fbgo/.test(place('p340')), bite(water('fish-lake-sevier'))], ['', false, '']);
+  const made = waters => ({ read: '2026-12-28', waters });
+  const rep = (d, x) => Object.assign({ d, o: 4, m: 'Ice', h: 3, c: [['Splake', 2, 14]], l: ['Jig'] }, x);
+  T.bite(made({ 340: { na: 'Fish Lake (Blue Ribbon)', f: { d: '2026-12-02', t: [['Winter <b>', 'b'], [' words & more '], ['map', '', 'https://example.org/?a=1&b=2'], [], [], ['bad', '', 'javascript:alert(1)'], ['both', 'bi']] },
+    a: [rep('2026-12-20'), rep('2026-11-08', { c: [['Rainbow Trout', 8, 36], ['Yellow Perch', 1, 4], ['Utah Chub', 3]], h: 8 }), rep('2025-06-01', { c: undefined, l: undefined, m: undefined, h: 1 }), rep('2025-05-01'), rep('2025-04-01')] } }));
+  const h = place('p340'), b = bite(h);
+  ok('the block comes after the water\'s own rules and before the statewide table', [h.indexOf('No limit on yellow perch') < h.indexOf('id="biting"'), h.indexOf('id="biting"') < h.indexOf('>Statewide limits<'), h.indexOf('No limit on yellow perch') > 0], [true, true, true]);
+  ok('it is on the sheet once, with one button to it', [h.split('id="biting"').length, h.split('data-fbgo').length], [2, 2]);
+  ok('the forecast is DWR\'s words, escaped, with its bold and its links and nothing that is not a web link', /<div class="fbtext">([\s\S]*?)<\/div>/.exec(b)[1],
+    '<b>Winter &lt;b&gt;</b> words &amp; more <a href="https://example.org/?a=1&amp;b=2" target="_blank" rel="noopener">map</a><br><br>bad<i><b>both</b></i>');
+  ok('a forecast 26 days old carries its date and is not called old', [/updated Dec 2, 2026<\/span>/.test(b), /This forecast is old/.test(b)], [true, false]);
+  ok('the link opens DWR\'s map at the water, by DWR\'s name for it', /href="(https:\/\/dwrapps[^"]+)"/.exec(b)[1], 'https://dwrapps.utah.gov/fishing/?NA=Fish%20Lake%20(Blue%20Ribbon)');
+  ok('three reports are shown and two folded', [/>2 more angler reports</.test(b), b.split('<span class="ftopic">Dec 20, 2026').length], [true, 2]);
+  ok('a number at the end of DWR\'s list is printed as "or more" or "or less"', ['Rainbow Trout: 8 or more caught, average 36 in. or more', 'Yellow Perch: 1 caught, average 4 in. or less', 'Utah Chub: 3 caught<br>', 'Ice, 8 hours or more', '1 hour &middot;'].map(x => b.includes(x) || b.includes(x.replace('<br>', '\n'))), [true, true, true, true, true]);
+  ok('a report says it is old after a month, and after a year', [(b.match(/Old: over a month ago/g) || []).length, (b.match(/Old: over a year ago/g) || []).length], [1, 3]);
+  ok('a report that lists no catch or bait says so', [/No catch listed/.test(b), /<b>Used:<\/b> not said/.test(b)], [true, true]);
+  ok('Fish Lake: the guidebook\'s perch sentence is out in the open, under its lead sentence', [/One line of the guidebook's list names this water\. The other lines are in the fold below\./.test(b), b.indexOf('Dead yellow perch may be used as bait only in') < b.indexOf('The whole list, and the other bait rules'), b.includes('except as provided below:<ul><li>Dead yellow perch')], [true, true, true]);
+  ok('the whole list is one tap away, all nine bullets', gr('bait-fish').items.every(i => b.slice(b.indexOf('The whole list')).includes('<li>' + box.esc(i) + '</li>')), true);
+  ok('no rule at Fish Lake speaks to bait or tackle, so the sheet does not say one does', /A rule above speaks to bait or tackle/.test(b), false);
+  ok('the water\'s sheet carries the same block', bite(water('fish-lake-sevier')), b);
+
+  T.bite(made({ 383: { na: 'Newton Reservoir', al: 1, f: { d: '2026-05-18', t: [['x']], p: 2 } }, 10026: { na: 'Gunnison Bend and DMAD Reservoirs', f: { t: [['y']] } }, 351: { na: 'z', f: { d: '2026-12-01', no: 1 } } }));
+  const n = bite(place('p383')), g = bite(place('p10026'));
+  ok('Newton: its own rule on cut bait is pointed to, the alert is pointed to, the old forecast says it is old', [/A rule above speaks to bait or tackle/.test(n), /special alert for this water/.test(n), /This forecast is old\.<\/b> DWR last updated it on May 18, 2026/.test(n), /&middot; old<\/span>/.test(n), /own copy has pictures/.test(n)], [true, true, true, true, true]);
+  ok('no reports, said with the day the page was read', /No angler reports were on DWR's page for this water when it was read on Dec 28, 2026/.test(n), true);
+  ok('Gunnison Bend: not said to be named, not said to be left out, told to look', [/of the guidebook's list names? this water/.test(g), /Look for yours before you use fish as bait/.test(g), /gives no date for this forecast/.test(g)], [false, true, true]);
+  const own = P.places.filter(p => p.src === 'planner').map(p => p.id);
+  T.bite(made(Object.fromEntries(own.map(id => [id.slice(1), { na: 'x' }]))));
+  ok('exactly the waters p. 12 names are told so', own.filter(id => /of the guidebook's list names? this water\./.test(bite(place(id)))).sort(), [...new Set(gr('bait-fish').names.reduce((a, x) => a.concat(x[1]), []))].sort());
+  ok('a water with neither says so once', [/DWR's page had no forecast and no angler reports for this water when it was read on Dec 28, 2026/, /list had no forecast/, /No angler reports were/].map(x => x.test(bite(place('p340')))), [true, false, false]);
+  T.bite(made({ 340: { na: 'x', a: [{ d: '2026-12-20', o: 3 }] } }));
+  ok('a water with reports and no forecast says so', /DWR's list had no forecast for this water when it was read on Dec 28, 2026/.test(bite(place('p340'))), true);
+  T.bite(made({ 351: { na: 'z', f: { d: '2026-12-01', no: 1 } } }));
+  ok('a forecast that was not copied is said to exist', T.biteOf(['p351']).includes('DWR has a forecast for this water that is not copied here.'), true);
+  ok('after the guidebook\'s year the bait rule says which year it is from', (() => { T.bite(made({ 340: { na: 'x' } })); T.fish.now = '2027-01-02T12:00'; const x = bite(T.sheetFishPlace(P.places.find(p => p.id === 'p340'))); T.fish.now = null; return /As printed for 2026\./.test(x); })(), true);
+  const multi = Object.keys(T.FBYW()).find(w => T.FBYW()[w].filter(p => p.src === 'planner').length > 2);
+  T.bite(made(Object.fromEntries(T.FBYW()[multi].filter(p => p.src === 'planner').map(p => [p.id.slice(1), { na: 'x' }]))));
+  ok('a water with several places names each one, and prints the bait rule once', [(bite(water(multi)).match(/class="fbname"/g) || []).length, bite(water(multi)).split('Fish as bait: the rule.').length], [T.FBYW()[multi].filter(p => p.src === 'planner').length, 2]);
+
+  /* the real file */
+  const day = /^20\d\d-\d\d-\d\d$/, W = Object.entries(REAL.waters);
+  ok('the real file: a date read, and only waters the app has', [day.test(REAL.read), W.filter(([k]) => !P.places.some(p => p.id === 'p' + k && p.src === 'planner')).length], [true, 0]);
+  ok('the real file: every place built from DWR\'s map has a link name with nothing in it that breaks DWR\'s page', own.filter(id => !(REAL.waters[id.slice(1)] || {}).na || /['"<\\]/.test(REAL.waters[id.slice(1)].na)), []);
+  ok('the real file: every forecast is runs of text with a date no later than the day read, or a note that it was not copied', W.filter(([, w]) => w.f && !(w.f.no || (w.f.t && w.f.t.length && w.f.t.every(r => Array.isArray(r) && r.length <= 3 && r.every(x => typeof x === 'string') && !/[<>]\/?[a-z]+>/i.test(r[0] || '') && (!r[2] || /^https?:\/\//.test(r[2]))) && (!w.f.d || (day.test(w.f.d) && w.f.d <= REAL.read))))).map(x => x[0]), []);
+  ok('the real file: an angler\'s report holds the date, catch, bait, method, hours and score and nothing else', W.filter(([, w]) => (w.a || []).some(r => Object.keys(r).some(k => 'domhcl'.indexOf(k) < 0 || k.length !== 1) || !day.test(r.d) || r.d > REAL.read)).map(x => x[0]), []);
+  T.bite(REAL);
+  ok('the real file: every place built from DWR\'s map has the block, with its link', own.filter(id => !/href="https:\/\/dwrapps\.utah\.gov\/fishing\/\?NA=[^"]+"/.test(bite(place(id)))), []);
+  T.bite(null);
+}
 
 /* ---- a place the app could not match never goes without a chip */
 ok('Red Pine Lakes: no entry, no related name, no group in Salt Lake County', chipsOf('p10598', '2026-09-27T12:00'), ['No entry by this name']);
@@ -990,6 +1055,8 @@ async function waterLinkChecks() {
       location, render() { renders++; }, openSheet(html) { opened.push([c.box.tab, html]); },
       fetch(url) {
         fetched.push(url);
+        /* The reports file is the slow one: it lands only when a test says so (c.reports). */
+        if (/fishing_reports\.json$/.test(url)) return new Promise(done => { c.reports = j => { done({ ok: !!j, json: () => Promise.resolve(j) }); return new Promise(r => setTimeout(r, 0)); }; });
         const file = String(url).split('/').pop(), data = {
           'fishing_rules.json': c.R, 'fishing_places.json': c.P, 'fishing_notices.json': c.N
         }[file];
@@ -1027,10 +1094,22 @@ async function waterLinkChecks() {
   {
     const c = phone('?water=pineview-reservoir-weber');
     await c.T.fishLoad();
-    ok('fishLoad fetches all three real files before opening the linked sheet', [c.fetched, c.opened],
-      [['data/ut/fishing_rules.json', 'data/ut/fishing_places.json', 'data/ut/fishing_notices.json'], [['fish', c.T.sheetFishWater('pineview-reservoir-weber')]]]);
+    /* The reports file is asked for first and nothing waits for it: the sheet opens with an empty
+       slot for the block, and a button to it. */
+    const html = c.opened[0][1], slot = '<div data-fbite="p396" data-fbt="1"></div>', go = '<div class="acts"><button class="btn ghost" data-fbgo="1">Where they\'re biting</button></div>';
+    ok('fishLoad fetches all three real files, and asks for the reports, before opening the linked sheet', [c.fetched, c.opened],
+      [['data/ut/fishing_reports.json', 'data/ut/fishing_rules.json', 'data/ut/fishing_places.json', 'data/ut/fishing_notices.json'], [['fish', c.T.sheetFishWater('pineview-reservoir-weber')]]]);
+    ok('a sheet opened before the reports arrive holds one slot and one button', [html.split(slot).length, html.split(go).length], [2, 2]);
+    const page = () => { const p = { el: { dataset: { fbite: 'p396', fbt: '1' }, outerHTML: slot }, gone: 0 };
+      p.all = sel => sel === '[data-fbite]' ? [p.el] : sel === '[data-fbgo]' ? [{ remove() { p.gone++; } }] : []; return p; };
+    const p = page(); c.box.document.querySelectorAll = p.all;
+    await c.reports({ read: '2026-09-27', waters: { 396: { na: 'Pineview Reservoir' } } });
+    ok('when they arrive the slot is filled with the block, and the sheet reads as one opened afterwards', [p.gone, html.replace(slot, p.el.outerHTML) === c.T.sheetFishWater('pineview-reservoir-weber'), /id="biting"/.test(p.el.outerHTML), /A rule above speaks to bait or tackle/.test(p.el.outerHTML)], [0, true, true, true]);
+    const d = phone('?water=pineview-reservoir-weber'), q = page(); await d.T.fishLoad(); d.box.document.querySelectorAll = q.all;
+    await d.reports(null);
+    ok('when they never arrive the slot and the button go, and the sheet is the one with no reports', [q.gone, q.el.outerHTML, d.opened[0][1].replace(slot, '').replace(go, '') === d.T.sheetFishWater('pineview-reservoir-weber')], [1, '', true]);
     await c.T.fishLoad();
-    ok('a later fishLoad does not reopen the initial water', [c.fetched.length, c.opened.length, c.reads()], [3, 1, 1]);
+    ok('a later fishLoad does not reopen the initial water', [c.fetched.length, c.opened.length, c.reads()], [4, 1, 1]);
   }
   /* Execute the app's actual startup promise with its normal load completed.
      Its dynamic SunCalc import may fail in this VM, exactly as the app permits. */
@@ -1044,7 +1123,7 @@ async function waterLinkChecks() {
     await Promise.all(pending);
     const known = search && !search.includes('not-a-water'), id = new URLSearchParams(search).get('water');
     ok(`app startup loads a present water parameter without waiting for a Fish screen: ${search || '(none)'}`,
-      [c.fetched.length, c.opened.length, c.box.tab, c.reads()], [search ? 3 : 0, known ? 1 : 0, known ? 'fish' : 'today', 1]);
+      [c.fetched.length, c.opened.length, c.box.tab, c.reads()], [search ? 4 : 0, known ? 1 : 0, known ? 'fish' : 'today', 1]);
     if (known) ok(`app startup opens the sheet for ${id}`, c.opened[0][1], c.T.sheetFishWater(id));
   }
 }

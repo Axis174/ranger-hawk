@@ -75,6 +75,14 @@ jobs:
         continue-on-error: true
         timeout-minutes: 5
 
+      # Reads DWR's Fish Utah map: its forecast for each water, with DWR's own date, and the reports
+      # anglers posted. One request a second, about a minute. A failed read, or a list that has
+      # shrunk, keeps the last good file (the pages print the day it was read) and does not fail the run.
+      - name: Rebuild fishing reports
+        run: python scraper/build_fishing_reports.py
+        continue-on-error: true
+        timeout-minutes: 8
+
       - name: Rebuild calendar feed
         run: python scraper/build_calendar.py
 
@@ -127,7 +135,7 @@ jobs:
       - name: Build static pages
         run: node scraper/build_pages.js
 
-      # The eleven suites run against the data just written, BEFORE it is committed.
+      # The suites run against the data just written, BEFORE it is committed.
       # Any red suite fails the step and the job stops here: nothing is committed
       # or deployed. (No continue-on-error, no if: always() on these or on the
       # commit step.)
@@ -146,6 +154,7 @@ jobs:
           python3 -m unittest scraper.test_access_contacts
           python3 -m unittest scraper.test_picks
           python3 -m unittest scraper.test_records
+          python3 -m unittest scraper.test_fishing_reports
           node scraper/test_picks.js
           node scraper/test_directory.js
 

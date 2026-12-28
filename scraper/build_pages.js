@@ -113,12 +113,16 @@ function loadFishing(date = new Date()) {
   };
   vm.createContext(box);
   try {
-    vm.runInContext(fs.readFileSync(path.join(DOCS, 'fishing.js'), 'utf8') + '\n;this.F = { set(r, p, n) { FR = r; FP = p; FNT = n; fish.static = true; fish.now = ' + noon + '; fishIndex(); }, sheetFishWater, fAmendState, fCounties, fNow };', box, { filename: 'docs/fishing.js' });
+    vm.runInContext(fs.readFileSync(path.join(DOCS, 'fishing.js'), 'utf8') + '\n;this.F = { set(r, p, n, b) { FR = r; FP = p; FNT = n; FB = b; fish.static = true; fish.now = ' + noon + '; fishIndex(); }, sheetFishWater, fAmendState, fCounties, fNow, fWhen, fDay, fBiteText };', box, { filename: 'docs/fishing.js' });
     const rules = readJson('fishing_rules.json'), places = readJson('fishing_places.json'), notices = readJson('fishing_notices.json');
-    box.F.set(rules, places, notices);
+    /* What DWR and anglers say (scraper/build_fishing_reports.py). Not a rule: a page is complete without it. */
+    const reports = fs.existsSync(path.join(DATA, 'fishing_reports.json')) ? readJson('fishing_reports.json') : null;
+    box.F.set(rules, places, notices, reports);
     return {
-      rules, places, notices, date: iso, now: box.F.fNow(),
+      rules, places, notices, reports, date: iso, now: box.F.fNow(),
       render: id => box.F.sheetFishWater(id),
+      reportsRead: reports ? 'read on ' + box.F.fWhen(box.F.fDay(reports.read)) : null,
+      reportText: runs => box.F.fBiteText(runs),
       amendState: a => box.F.fAmendState(a, box.F.fNow()),
       counties: entry => Array.from(box.F.fCounties(entry)),
     };
@@ -871,7 +875,7 @@ ${links.map(l => `<li><a href="${l.href}">${esc(l.label)}</a></li>`).join('\n')}
   let pageDates;
   {
     const entries = ['/'].concat(defs.map(d => d.c.path), indexes.map(i => i.c.path), waterDefs.pages.map(p => p.path), unitDefs.pages.map(p => p.path), speciesDefs.map(p => p.path), dirDefs.map(p => p.path), [recDef.path]);
-    const stamps = [`<p>Sources last checked ${human}.</p>`, `as of noon, ${asOf}`, `as of noon, ${longDate(hunting.date)}`, recRead];
+    const stamps = [`<p>Sources last checked ${human}.</p>`, `as of noon, ${asOf}`, `as of noon, ${longDate(hunting.date)}`, recRead].concat(fishing.reportsRead || []);
     const sha = text => crypto.createHash('sha256').update(stamps.reduce((t, stamp) => t.split(stamp).join('(date)'), text)).digest('hex').slice(0, 16);
     const prior = readPageDates(), today = fishing.date;
     pageDates = {};
@@ -886,7 +890,7 @@ ${entries.map(e => `  <url><loc>${SITE}${e}</loc><lastmod>${pageDates[e].changed
 `;
     /* One address a line, so a day's diff shows exactly the pages that changed. */
     if (options.record) out[PAGE_DATES] = `{
-"_note": "The date each address in sitemap.xml last changed, and a hash of the page as it stood then. Written by scraper/build_pages.js on the daily refresh; the footer's Sources last checked date and the lead's as of noon date are left out of the hash. Not edited by hand.",
+"_note": "The date each address in sitemap.xml last changed, and a hash of the page as it stood then. Written by scraper/build_pages.js on the daily refresh; the footer's Sources last checked date, the lead's as of noon date and the date DWR's page was read are left out of the hash. Not edited by hand.",
 "pages": {
 ${entries.map(e => `${JSON.stringify(e)}: ${JSON.stringify(pageDates[e])}`).join(',\n')}
 }

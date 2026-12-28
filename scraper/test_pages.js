@@ -227,9 +227,15 @@ function withoutQuotedRules(html, quotes = RULE_TEXTS, intro = R.community.intro
     start + body.replace(/(<td>)([^<]*)([\s\S]*?<\/td>)/g, (__, td, value, rest) => td + remove(value) + rest) + end
   ).replace(/(<div class="fwhere">)([\s\S]*?)(<\/div>)/g, (_, start, body, end) =>
     start + (quotes.includes(intro) && body === esc(intro) ? ' ' : body) + end
+  ).replace(/(<div class="fbtext">)([\s\S]*?)(<\/div>)/g, (_, start, body, end) =>
+    start + (FORECASTS.has(body) ? ' ' : body) + end
   ).replace(/(<div class="warnbox fbad"[^>]*>)(<b>UDWR(?: has (?:posted|reworded)|'s list of fishing changes)[\s\S]*?)(<\/div>)/g, (_, start, body, end) =>
     start + remove(body) + end);
 }
+/* DWR's own forecasts (docs/data/ut/fishing_reports.json) are printed whole and word for word in one place,
+   the .fbtext box. They arrive overnight as the notices do, so a word in one must never stop the night's
+   refresh. Only a box holding exactly one of them, as the app prints it, is left out of the sweeps. */
+const FORECASTS = new Set(Object.values((fishing.reports || { waters: {} }).waters).filter(w => w.f && w.f.t).map(w => fishing.reportText(w.f.t)));
 const WORDS = /\b(official(?:ly)?|verified|licensed|endorsed|certified|guarantee[ds]?)\b/gi;
 const wordingHits = text => [...text.matchAll(WORDS)].filter(m => !(m[1].toLowerCase() === 'endorsed' &&
   /not part of,? or endorsed by$/.test(text.slice(Math.max(0, m.index - 20), m.index + m[1].length + 3))));

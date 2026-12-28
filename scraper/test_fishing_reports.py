@@ -1,0 +1,120 @@
+"""Tests for scraper/build_fishing_reports.py, on made-up answers shaped like DWR's.
+
+Every water, number and address here is invented (see the no-real-values rule).
+Run: python3 -m unittest scraper.test_fishing_reports
+"""
+import json
+import unittest
+
+from scraper import build_fishing_reports as B
+
+TODAY = "2026-12-28"
+
+
+def report(**over):
+    r = {"status": "P", "fishedDate": "Dec 20, 2026", "createdDate": "Dec 21, 2026", "rateOverall": 4, "boat": "Shore", "hours": 3,
+         "numberParty": 2, "children": "Yes", "ip": "", "reportID": 1, "recommend": "Yes",
+         "speciesArray": [{"speciesName": "Rainbow Trout", "numberCaught": 2, "avgLength": 12}], "lureArray": [{"lureName": "Worm"}]}
+    r.update(over)
+    return r
+
+
+def answers(n=300, **first):
+    """DWR's three lists for n invented waters; `first` changes the forecast row of water 1."""
+    setup = {"nameListId": list(range(1, n + 1)), "nameList": [f"Water {i:03d}" for i in range(1, n + 1)]}
+    region = [{"waterSgmId": i, "displayName": f"Water {i:03d}", "reportData": f"<b>Winter:</b> Words {i}.", "updateDate": "DEC 02, 2026", "publicCount": 0}
+              for i in range(1, n + 1)]
+    region[0].update(first)
+    places = [{"id": f"p{i}", "n": f"Water {i:03d}", "src": "planner"} for i in range(1, n + 1)] + [{"id": "a9", "n": "A property", "src": "property"}]
+    return places, setup, region
+
+
+class Words(unittest.TestCase):
+    def test_bold_links_and_breaks_are_kept_and_no_markup(self):
+        runs, pics = B.runs_of('<b>Winter:</b> Fish &amp; ice.\n\n<br>\n<p>See <a href="fStart" onclick="x()">the map</a>.</p><img src="a.jpg">')
+        self.assertEqual(runs, [["Winter:", "b"], [" Fish & ice. "], [], [], ["See "], ["the map", "", "https://dwrapps.utah.gov/fishing/fStart"], ["."]])
+        self.assertEqual(pics, 1)
+
+    def test_a_link_that_is_not_a_web_link_is_only_its_words(self):
+        self.assertEqual(B.runs_of('<a href="javascript:alert(1)">x</a>')[0], [["x"]])
+
+    def test_unknown_markup_is_refused(self):
+        for bad in ("<script>1</script>", "a <table><tr><td>b</td></tr></table>", "<iframe></iframe>"):
+            with self.assertRaises(B.ReportsError):
+                B.runs_of(bad)
+
+    def test_a_list_keeps_its_items(self):
+        self.assertEqual(B.runs_of("<ul><li>one</li><li>two</li></ul>")[0], [["\u2022 one"], [], ["\u2022 two"]])
+
+    def test_private_details(self):
+        self.assertIsNone(B.private("Call the DWR hotline at 555-555-0100."))
+        self.assertIsNone(B.private("Fish 40-60 feet deep, 2-3 inch jigs, 100-200 yards out, in 2026."))
+        self.assertEqual(B.private("Call the owner at 555-555-0100."), "a phone number")
+        self.assertEqual(B.private("Call the owner at (555) 555-0100."), "a phone number")
+        self.assertEqual(B.private("Write to someone@example.com."), "an email address")
+        self.assertIsNone(B.private("Write to someone@utah.gov."))
+        self.assertEqual(B.private("Park at 120 North Main Street."), "a street address")
+
+
+class Reports(unittest.TestCase):
+    def test_keeps_only_the_fishing(self):
+        self.assertEqual(B.report_of(report(), TODAY), {"d": "2026-12-20", "o": 4, "m": "Shore", "h": 3, "c": [["Rainbow Trout", 2, 12]], "l": ["Worm"]})
+        self.assertNotIn("Yes", json.dumps(B.report_of(report(), TODAY)))
+
+    def test_a_field_the_reader_does_not_know_is_not_read(self):
+        self.assertNotIn("secret", json.dumps(B.report_of(report(comment="secret spot", name="secret"), TODAY)))
+
+    def test_a_value_the_form_does_not_offer_drops_the_report(self):
+        for bad in (report(status="N"), report(fishedDate="Jan 5, 2027"), report(fishedDate="soon"), report(rateOverall=9),
+                    report(speciesArray=[{"speciesName": "Rainbow Trout", "numberCaught": 99}]),
+                    report(speciesArray=[{"speciesName": "<b>x</b>", "numberCaught": 1}]), report(lureArray=[{"lureName": "call 555-555-0100"}])):
+            self.assertIsNone(B.report_of(bad, TODAY))
+
+    def test_an_empty_catch_and_no_lure_are_left_out(self):
+        self.assertEqual(B.report_of(report(speciesArray=[], lureArray=[], boat=None, hours=0), TODAY), {"d": "2026-12-20", "o": 4})
+
+
+class Links(unittest.TestCase):
+    def test_a_name_dwr_cannot_take_is_cut_to_one_it_can(self):
+        got = B.link_names([(1, "Sam's Hole (North)"), (2, "Pond (Pat's Pond)"), (3, "Long River, Upper <i>(limited)</i>"), (4, "Lake (Blue Ribbon) ")])
+        self.assertEqual(got, {"1": "Sam", "2": "Pond", "3": "Long River, Upper", "4": "Lake (Blue Ribbon)"})
+
+    def test_a_cut_name_that_opens_another_water_is_not_used(self):
+        self.assertEqual(B.link_names([(1, "Samson Lake"), (2, "Sam's Hole")]), {"1": "Samson Lake"})
+
+
+class Build(unittest.TestCase):
+    def test_a_whole_file(self):
+        places, setup, region = answers()
+        out, notes = B.build(places, setup, region, [{"Water_SGM_ID": 2, "specialMessage": "x"}, {"Water_SGM_ID": 3, "specialMessage": " "}],
+                             {"1": [report(fishedDate="Dec 1, 2026"), report()]}, None, TODAY)
+        self.assertEqual((out["read"], len(out["waters"]), notes), (TODAY, 300, []))
+        self.assertEqual(out["waters"]["1"]["f"], {"d": "2026-12-02", "t": [["Winter:", "b"], [" Words 1."]]})
+        self.assertEqual([r["d"] for r in out["waters"]["1"]["a"]], ["2026-12-20", "2026-12-01"])
+        self.assertEqual([k for k, w in out["waters"].items() if w.get("al")], ["2"])
+
+    def test_a_forecast_with_a_private_number_is_not_kept_and_the_water_says_there_is_one(self):
+        places, setup, region = answers(reportData="Call the owner at 555-555-0100.")
+        out, notes = B.build(places, setup, region, [], {}, None, TODAY)
+        self.assertEqual(out["waters"]["1"]["f"], {"d": "2026-12-02", "no": 1})
+        self.assertNotIn("555", json.dumps(out) + " ".join(notes))
+
+    def test_a_blank_forecast_is_no_forecast(self):
+        places, setup, region = answers(reportData=" <br> \n")
+        self.assertNotIn("f", B.build(places, setup, region, [], {}, None, TODAY)[0]["waters"]["1"])
+
+    def test_reports_that_could_not_be_read_are_yesterdays(self):
+        places, setup, region = answers()
+        prev = {"waters": {"1": {"a": [{"d": "2026-12-01", "o": 3}]}}}
+        self.assertEqual(B.build(places, setup, region, [], {"1": None}, prev, TODAY)[0]["waters"]["1"]["a"], [{"d": "2026-12-01", "o": 3}])
+        self.assertNotIn("a", B.build(places, setup, region, [], {}, prev, TODAY)[0]["waters"]["1"])
+
+    def test_a_list_that_shrank_is_refused(self):
+        places, setup, region = answers()
+        for s, r in ((setup, region[:100]), ({"nameListId": [1], "nameList": ["x"]}, region), (setup, {"error": 1}), (setup, [dict(x, reportData="") for x in region])):
+            with self.assertRaises(B.ReportsError):
+                B.build(places, s, r, [], {}, None, TODAY)
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -1002,6 +1002,42 @@ def in_raw(book, text, page, last):
     return False
 
 
+def named_places(g):
+    """Which places on the map does each bullet of a general rule name?
+
+    The guidebook writes "only in Big Sand Wash, Deer Creek, Echo, ... reservoirs": short
+    names, no county. A person has matched each one to a place in statewide.json, and this
+    holds that list to the page. Every name matched must be printed in its bullet, every
+    name printed there must be in the list, and the place must carry the name. A name that
+    cannot be tied to one place is kept with an empty list and the reason written down
+    (names_none), so it is a decision on record and never an oversight.
+    Returns [[bullet, [place id, ...]], ...] for the app."""
+    places = {p["id"]: p for p in json.load(open(os.path.join(DATA, "fishing_places.json")))["places"]}
+    out, why = [], g.get("names_none", {})
+    for i, item in enumerate(g.get("items", [])):
+        m = re.search(r"\bonly in ([^.]+)\.", item)
+        have = g["names"].get(str(i))
+        if bool(m) != bool(have):
+            fail(f"statewide rule {g['id']!r}, bullet {i}: " + ("it names waters and none are matched" if m else "waters are matched and it names none") + f": {item[:60]!r}")
+            continue
+        if not m:
+            continue
+        printed = {x for x in re.split(r"\s*,\s*|\s+and\s+(?:the\s+)?", re.sub(r"\s+reservoirs$", "", m.group(1))) if x}
+        if printed != set(have):
+            fail(f"statewide rule {g['id']!r}, bullet {i}: the page names {sorted(printed - set(have))} that are not matched, and the list has {sorted(set(have) - printed)} that the page does not name")
+        ids_ = []
+        for name, pids in have.items():
+            if not pids and len(why.get(name, "")) < 20:
+                fail(f"statewide rule {g['id']!r}, bullet {i}: {name!r} is matched to no place and names_none does not say why")
+            for pid in pids:
+                p = places.get(pid)
+                if not p or not re.match(re.escape(name) + r"(?: (?:Reservoir|Lake)\b.*)?$", p["n"]):
+                    fail(f"statewide rule {g['id']!r}, bullet {i}: {name!r} is matched to {pid!r}, which is {p['n'] if p else 'not a place'!r}")
+                ids_.append(pid)
+        out.append([i, ids_])
+    return out
+
+
 # ---------------------------------------------------------------- main ----
 def main():
     args = sys.argv[1:]
@@ -1089,6 +1125,8 @@ def main():
             rec["items"] = g["items"]
         if g.get("waters"):
             rec["waters"] = g["waters"]
+        if g.get("names"):
+            rec["names"] = named_places(g)
         general.append(rec)
 
     # ---- the waters

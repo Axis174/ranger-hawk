@@ -26,7 +26,9 @@
 
    Data: data/ut/fishing_rules.json (scraper/build_fishing.py, from the guidebook PDF),
    data/ut/fishing_places.json (scraper/build_fishing_places.py, from UDWR's layers),
-   data/ut/fishing_notices.json (the daily job, UDWR's list of emergency changes).
+   data/ut/fishing_notices.json (the daily job, UDWR's list of emergency changes),
+   data/ut/fishing_reports.json (scraper/build_fishing_reports.py, daily: DWR's forecasts and
+   anglers' reports; not rules, loaded on its own, and nothing above waits for it).
 
    Loaded after app.js; shares its globals ($, esc, miles, DB, render, tab, and the chosen
    home towns from state.js: anchorsChosen, anchorById, anchorId, anchorLabel). */
@@ -63,6 +65,7 @@ function fishLoad(again) {
   if (fishState === 'loading' || fishState === 'ready') return;
   if (fishState === 'failed' && !again && Date.now() - fishTried < 20000) return;   // a failed load is tried again, but not in a loop
   fishState = 'loading'; fishTried = Date.now();
+  fBiteLoad();
   const grab = f => fetch('data/' + STATE + '/' + f, { cache: 'no-cache' }).then(r => r.ok ? r.json() : null).then(j => (j && !j.offline ? j : null)).catch(() => null);
   return Promise.all([grab('fishing_rules.json'), grab('fishing_places.json'), grab('fishing_notices.json')]).then(([r, p, n]) => {
     FR = (r && r.waters && r.statewide && r.community && r._edition) ? r : null;
@@ -80,7 +83,7 @@ function fishLoad(again) {
     fishOpenWaterLink();
   });
 }
-if (typeof window !== 'undefined' && window.addEventListener) window.addEventListener('online', () => { if (fishState === 'failed') fishLoad(true); });
+if (typeof window !== 'undefined' && window.addEventListener) window.addEventListener('online', () => { if (fishState === 'failed') fishLoad(true); else if (fBiteState === 'failed') fBiteLoad(); });
 
 /* ------------------------------------------------------------- index ---- */
 let FW = {}, FCOM = {}, FROW = {}, FAM = {}, FPL = {}, FBYW = {}, FTWIN = {}, FLINKED = true;
@@ -706,6 +709,7 @@ function fEntryHtml(res, now, opt) {
   const names = FR.statewide.rules.filter(r => (r.waters || []).indexOf(gid) >= 0);
   if (names.length && res.only !== 'none') h += `<div class="sec-title" style="padding:0 16px">General rules that name this water</div>
     <div class="fstretch">${names.map(r => `<div class="frule"><span class="ftopic">${esc(r.head)}</span><span class="ftext">${esc(r.text)}${(r.items || []).length ? '<ul>' + r.items.map(i => `<li>${esc(i)}</li>`).join('') + '</ul>' : ''}<span class="fdates">guidebook p. ${esc(r.page)}</span></span></div>`).join('')}</div>`;
+  h += fBiteSlot(opt.bite, res.layers.concat(res.changes.map(c => c.a)).some(l => (l.rules || []).some(r => F_TACKLE.test([r.text].concat(r.items || []).join(' ')))));
   const e0 = res.entry || {}, isGroup = !!e0.group;
   const groups = isGroup || (res.layers.some(l => l.kind === 'community')) ? [] :
     fGroupsFor(opt.name || res.name, opt.counties || res.counties, opt.kind || null, [res.id].concat(res.target ? [res.target.id] : []));
@@ -718,6 +722,103 @@ function fEntryHtml(res, now, opt) {
 }
 const F_FOOT = id => `<p class="fine" style="padding:14px 16px 0">Rules are UDWR's own words from the ${esc(FR._edition.year)} Utah Fishing Guidebook and its posted emergency changes. They are in force Jan. 1 to Dec. 31, ${esc(FR._edition.year)}. Species and stocking are UDWR's and are not rules. <b>Not legal advice.</b> The guidebook, the signed notices and signs posted at the water are the authority.
   ${fish.static && FW[id] && FW[id].kind === 'notice' ? '' : `<a href="${esc(FR._edition.pdf)}" target="_blank" rel="noopener">Guidebook</a> &middot; `}<a href="https://wildlife.utah.gov/guidebooks" target="_blank" rel="noopener">Posted changes</a></p>`;
+
+/* ----------------------------------------------- where they're biting ---- */
+/* What DWR and anglers say about fishing a water: DWR's own forecast, whole and word for
+   word with the date DWR last updated it, and the reports anglers posted to DWR, each with the
+   date fished. Neither is a rule, and the app adds no advice of its own on where to fish or
+   what to use. So the block sits BELOW the water's own rules, says so, and carries the
+   guidebook's rule on fish used as bait beside it. Anything old says it is old.
+
+   The file (data/ut/fishing_reports.json) is large and is not needed to read a rule, so it is
+   loaded on its own. A sheet opened before it lands holds an empty slot that is filled when it
+   does; if it never does there is no block, and every rule is where it was. */
+let FB = null, fBiteState = 'idle';
+const F_BITE_OLD = 90, F_REPORT_OLD = 30;           // days; DWR writes its forecasts by season
+const F_TACKLE = /\bbait\b|\bartificial (?:flies|fly|lures?)\b/i;
+const F_SHOPS = [["Sportsman's Warehouse", 'https://fishingreports.sportsmans.com/fishing-report/page/1/rows/100/keywords/All/site/100/state/UT'], ['Fish Tech', 'https://fishtechoutfitters.com/blogs/news']];
+function fBiteLoad() {
+  if (fBiteState === 'loading' || fBiteState === 'ready') return;
+  fBiteState = 'loading';
+  fetch('data/' + STATE + '/fishing_reports.json', { cache: 'no-cache' }).then(r => r.ok ? r.json() : null).catch(() => null).then(j => {
+    FB = j && j.waters && /^\d{4}-\d\d-\d\d$/.test(j.read) ? j : null;
+    fBiteState = FB ? 'ready' : 'failed';
+    if (typeof document === 'undefined' || !document.querySelectorAll) return;
+    document.querySelectorAll('[data-fbite]').forEach(el => { el.outerHTML = FB && FR ? fBiteHtml(el.dataset.fbite.split(','), !!el.dataset.fbt) : ''; });
+    if (!FB) document.querySelectorAll('[data-fbgo]').forEach(el => el.remove());
+  });
+}
+/* DWR's map knows a water by the number in the id of the place built from it. */
+const fBiteIds = places => (places || []).filter(p => p.src === 'planner').map(p => p.id);
+const fBiteOf = id => (FB && Object.prototype.hasOwnProperty.call(FB.waters, id.slice(1)) && FB.waters[id.slice(1)]) || null;
+const fBiteGo = ids => (fBiteState === 'loading' ? ids.length : ids.some(fBiteOf)) ? '<button class="btn ghost" data-fbgo="1">Where they\'re biting</button>' : '';
+function fBiteSlot(ids, tackle) {
+  if (!ids || !ids.length) return '';
+  if (FB) return fBiteHtml(ids, tackle);
+  return fBiteState === 'loading' ? `<div data-fbite="${esc(ids.join(','))}"${tackle ? ' data-fbt="1"' : ''}></div>` : '';
+}
+const fDaysOld = (iso, now) => Math.floor((now - fDay(iso)) / 86400000);
+/* DWR's words as the reader kept them: [text, style, link], and [] for a line break. */
+function fBiteText(runs) {
+  return (runs || []).map(r => {
+    if (!r.length) return '<br>';
+    let t = esc(r[0]);
+    'biu'.split('').forEach(k => { if ((r[1] || '').indexOf(k) >= 0) t = `<${k}>${t}</${k}>`; });
+    return r[2] && /^https?:\/\//.test(r[2]) ? `<a href="${esc(r[2])}" target="_blank" rel="noopener">${t}</a>` : t;
+  }).join('');
+}
+function fBiteForecast(f, now) {
+  if (!f) return `<p class="fine">DWR's list had no forecast for this water when it was read on ${esc(fWhen(fDay(FB.read)))}.</p>`;
+  if (!f.t) return `<p class="fine">DWR has a forecast for this water that is not copied here. Read it on DWR's page.</p>`;
+  const old = !f.d || fDaysOld(f.d, now) > F_BITE_OLD;
+  return `<details class="fgroup fbfc"><summary>DWR's forecast, word for word <span class="fdates">${f.d ? 'updated ' + esc(fWhen(fDay(f.d))) : 'no date given'}${old ? ' &middot; old' : ''}</span></summary>
+    ${!old ? '' : f.d ? `<div class="warnbox"><b>This forecast is old.</b> DWR last updated it on ${esc(fWhen(fDay(f.d)))}. Things may have changed since.</div>` : `<div class="warnbox"><b>DWR's list gives no date for this forecast.</b> Treat it as old.</div>`}
+    <div class="fbtext">${fBiteText(f.t)}</div>${f.p ? `<p class="fine">DWR's own copy has ${f.p === 1 ? 'a picture' : 'pictures'}. The words are all here.</p>` : ''}</details>`;
+}
+/* DWR's form stops at "8+" fish, "36+" inches and "8+" hours, and starts at "4 or less" inches. */
+const fCatch = c => `${esc(c[0])}: ${c[1] >= 8 ? '8 or more' : esc(c[1])} caught${c[2] ? `, average ${c[2] >= 36 ? '36 in. or more' : c[2] <= 4 ? '4 in. or less' : esc(c[2]) + '&nbsp;in.'}` : ''}`;
+function fBiteReport(r, now) {
+  const age = fDaysOld(r.d, now), how = [r.m, r.h ? (r.h >= 8 ? '8 hours or more' : r.h + (r.h === 1 ? ' hour' : ' hours')) : ''].filter(Boolean).join(', ');
+  return `<div class="frule"><span class="ftopic">${esc(fWhen(fDay(r.d)))}</span><span class="ftext">${(r.c || []).map(fCatch).join('<br>') || 'No catch listed'}
+    <br><b>Used:</b> ${r.l ? esc(r.l.join(', ')) : 'not said'}<span class="fdates">${how ? esc(how) + ' &middot; ' : ''}rated the day ${esc(r.o)} of 5</span></span>${age > F_REPORT_OLD ? `<span class="ftag"><span class="state shut">Old: ${age > 365 ? 'over a year' : 'over a month'} ago</span></span>` : ''}</div>`;
+}
+function fBiteAnglers(list, now) {
+  if (!list || !list.length) return `<p class="fine">No angler reports were on DWR's page for this water when it was read on ${esc(fWhen(fDay(FB.read)))}.</p>`;
+  const row = r => fBiteReport(r, now), rest = list.slice(3);
+  return `<div class="fstretch"><div class="fwhere"><b>What anglers told DWR.</b> Nobody has checked these for Ranger Hawk.</div>${list.slice(0, 3).map(row).join('')}</div>
+    ${rest.length ? `<details class="fgroup"><summary>${rest.length} more angler report${rest.length === 1 ? '' : 's'}</summary><div class="fstretch">${rest.map(row).join('')}</div></details>` : ''}`;
+}
+/* Page 12 of the guidebook: fish may be bait only as its list allows, and some of the list goes
+   by water. A bullet that names this water is shown; the whole list is one tap away. A water
+   nobody has matched to a name on the list is never told that the list leaves it out. */
+function fBiteBait(ids) {
+  const by = id => FR.statewide.rules.find(r => r.id === id), B = by('bait-fish');
+  if (!B) return '';
+  const ed = fEdition(fNow()), named = (B.names || []).filter(n => n[1].some(id => ids.indexOf(id) >= 0)).map(n => B.items[n[0]]);
+  const li = a => '<ul>' + a.map(i => `<li>${esc(i)}</li>`).join('') + '</ul>';
+  const row = r => `<div class="frule"><span class="ftopic">${esc(r.head)}</span><span class="ftext">${esc(r.text)}${(r.items || []).length ? li(r.items) : ''}<span class="fdates">p. ${esc(r.page)}</span></span></div>`;
+  const all = ['bait-fish', 'bait-unlawful', 'bait-crayfish', 'bait-prepared', 'powerbait', 'bait-ais'].map(by).filter(Boolean), pp = all.map(r => r.page), lo = Math.min(...pp), hi = Math.max(...pp);
+  return `<div class="fstretch"><div class="fwhere"><b>Fish as bait: the rule.</b> ${ed.current ? '' : 'As printed for ' + esc(FR._edition.year) + '. '}${named.length ? (named.length === 1 ? 'One line of the guidebook\'s list names this water. The other lines are in the fold below.' : named.length + ' lines of the guidebook\'s list name this water. The other lines are in the fold below.') : 'Some of the list goes by water. Look for yours before you use fish as bait.'}</div>
+      <div class="frule"><span class="ftopic">${esc(B.head)}</span><span class="ftext">${esc(B.text)}${named.length ? li(named) : ''}<span class="fdates">guidebook p. ${esc(B.page)}</span></span></div></div>
+    <details class="fgroup"><summary>The whole list, and the other bait rules <span class="fdates">guidebook p${lo === hi ? '. ' + esc(lo) : 'p. ' + esc(lo) + '-' + esc(hi)}</span></summary>
+      <div class="fstretch">${all.map(row).join('')}</div></details>`;
+}
+function fBiteHtml(ids, tackle) {
+  const now = fNow(), got = ids.filter(fBiteOf);
+  if (!got.length) return '';
+  let h = `<div class="sec-title" id="biting" style="padding:0 16px">Where they're biting</div>
+    <p class="fine" style="padding:6px 16px 0"><b>The rules come first.</b> This is what DWR and anglers say about fishing here, not what is allowed.</p>`;
+  if (tackle) h += `<div class="warnbox" style="margin:12px 16px 0"><b>A rule above speaks to bait or tackle at this water, or on part of it.</b> Read it before you use anything named below.</div>`;
+  h += got.map(id => {
+    const w = fBiteOf(id), p = FPL[id] || {};
+    return `<div class="fbite">${got.length > 1 ? `<p class="fbname">${esc(p.n)}</p>` : ''}${w.al ? `<div class="warnbox"><b>DWR's page has a special alert for this water.</b> Read it there before you go.</div>` : ''}
+      ${w.f || (w.a || []).length ? fBiteForecast(w.f, now) + fBiteAnglers(w.a, now) : `<p class="fine">DWR's page had no forecast and no angler reports for this water when it was read on ${esc(fWhen(fDay(FB.read)))}.</p>`}
+      ${w.na ? `<div class="acts"><a class="btn ghost" href="https://dwrapps.utah.gov/fishing/?NA=${esc(encodeURIComponent(w.na))}" target="_blank" rel="noopener">DWR's guide to spots and bait</a></div>` : ''}</div>`;
+  }).join('');
+  h += `<p class="fine" style="padding:8px 16px 0">DWR's guide opens its Fish Utah map at this water, behind a welcome note. Tap Continue there. Where DWR has written up spots, depths, bait or lures, that is where they are. DWR's page was read on ${esc(fWhen(fDay(FB.read)))}.</p>`;
+  h += fBiteBait(got);
+  return h + `<p class="fine" style="padding:8px 16px 0">Shops post reports too: ${F_SHOPS.map(x => `<a href="${esc(x[1])}" target="_blank" rel="noopener">${esc(x[0])}</a>`).join(', ')}. Check the date on each one. Ranger Hawk is not paid for these links.</p>`;
+}
 
 /* Public paths follow guidebook ids; a pointer and a twin lead to one page. */
 function fWaterPath(id) {
@@ -796,7 +897,7 @@ function sheetFishPlace(p) {
   let h = `<h3>${esc(p.n)}</h3><p class="where">${esc(p.c)} County${p.br ? ' &middot; Blue Ribbon fishery' : ''}${p.cf ? ' &middot; community fishing water' : ''}${p.pt ? ' &middot; ' + esc(p.pt) : ''}</p>
     <div class="stats">${anchorsChosen().map(a => `<div class="stat"><div class="k">${esc(a.label)}</div><div class="v">${st(a.id)}</div></div>`).join('')}</div>
     <div class="acts"><a class="btn" href="https://maps.apple.com/?daddr=${(p.nav || [p.lat, p.lon]).map(num).join(',')}&dirflg=d">Directions</a>
-      <button class="btn ghost" data-copy="${num(p.lat)}, ${num(p.lon)}">Copy coordinates</button></div>`;
+      <button class="btn ghost" data-copy="${num(p.lat)}, ${num(p.lon)}">Copy coordinates</button>${fBiteGo(fBiteIds([p]))}</div>`;
   if (p.note) h += `<div class="warnbox" style="margin:12px 16px 0">${esc(p.note)}</div>`;
   if (p.pt === 'Waterfowl Management Area') h += `<div class="warnbox" style="margin:12px 16px 0"><b>Waterfowl management areas are closed to fishing</b> unless they are posted open or listed as open in the guidebook (p. 15).${rs.length ? ' This one is listed; read its entry below.' : ' This one has no entry of its own in the guidebook, so look for a sign at the water.'}</div>`;
   if (p.needs) h += `<div class="warnbox" style="margin:12px 16px 0"><b>Needs:</b> ${esc(p.needs)}. Walk-In Access is private land opened by the owner, and each property can set its own dates and rules.</div>`;
@@ -805,7 +906,7 @@ function sheetFishPlace(p) {
     if (ac) h += acBlock(ac);
   }
   if (!FLINKED) h += fStale(now) + `<div class="warnbox fbad" style="margin:12px 16px 0"><b>The app has not matched this place to its rules,</b> because the places and the rules on this phone are from different builds. That does not mean the statewide rules apply. Look the water up by name under By water.</div>`;
-  else if (rs.length) rs.forEach((res, i) => { h += fEntryHtml(res, now, { name: p.n.split(',')[0], counties: [p.c], kind: fPlaceKind(p), why: p.why || '', bare: i > 0 }); });
+  else if (rs.length) rs.forEach((res, i) => { h += fEntryHtml(res, now, { name: p.n.split(',')[0], counties: [p.c], kind: fPlaceKind(p), why: p.why || '', bare: i > 0, bite: i ? null : fBiteIds([p]) }); });
   else if (FLINKED) {
     const mine = fUnreadFor(p.n.split(',')[0], [p.c]);
     h += fStale(now, mine);
@@ -820,6 +921,7 @@ function sheetFishPlace(p) {
   }
   if (p.rel && p.rel.length) h += `<div class="sec-title" style="padding:0 16px">Related entries in the guidebook</div><p class="fine" style="padding:6px 16px 0">Similar names in the same county. Each may or may not cover the water you are on; read where it applies.</p>
     <div class="fcounty">${p.rel.map(r => `<button class="chip" data-fw="${esc(r)}">${esc((FW[r] || FCOM[r] || {}).name || r)}</button>`).join('')}</div>`;
+  if (!rs.length) h += fBiteSlot(fBiteIds([p]), false);
   if (!rs.length && FLINKED) {
     const G = fGroupsHtml(fGroupsFor(p.n.split(',')[0], [p.c], fPlaceKind(p), p.rel || []), p.n.split(',')[0], now);
     h += fKokaneeNow(now) + `<div class="sec-title" style="padding:0 16px">Statewide limits</div>
@@ -844,7 +946,9 @@ function sheetFishWater(id) {
   const e = FW[id] || FCOM[id], pl = (FBYW[id] || []).concat(FTWIN[id] ? (FBYW[FTWIN[id]] || []) : []).concat(res.via ? (FBYW[res.target.id] || []) : []).filter((x, i, a) => a.indexOf(x) === i);
   let h = `<h3>${esc(res.name)}</h3><p class="where">${esc(res.counties.join(', '))} ${res.counties.length > 1 ? 'counties' : 'County'}${e.br ? ' &middot; Blue Ribbon fishery' : ''}${e.group ? ' &middot; a rule for a group of waters' : ''}</p>`;
   if (e.group) h += `<div class="warnbox" style="margin:12px 16px 0"><b>This rule covers more than one water.</b> The guidebook describes which; it does not list every one by name. If you are on a stream or lake that fits the description, it applies to you.</div>`;
-  h += fEntryHtml(res, now);
+  const bite = fBiteIds(pl), go = fish.static ? '' : fBiteGo(bite);
+  if (go) h += `<div class="acts">${go}</div>`;
+  h += fEntryHtml(res, now, { bite });
   if (pl.length) h += `<div class="sec-title" style="padding:0 16px">Places on this water</div><div class="card" style="margin:8px 16px 0">${pl.slice(0, 12).map(p => fPlaceRow(p, now)).join('')}</div>`;
   else if (((FP || {}).no_place || {})[id]) h += `<p class="fine" style="padding:10px 16px 0">No position for this water: ${esc(FP.no_place[id])}</p>`;
   return h + F_FOOT(id);
@@ -1278,7 +1382,7 @@ function vFishState(now) {
   h += `</div><p class="fine" style="padding-left:2px">These apply to every water that has no rule of its own for that fish. UDWR's words: "On waters that have a specific rule, that rule takes precedence over the general rules."</p>`;
   h += `<div class="sec-title">Rules that apply everywhere</div><div class="card"><div class="fgen">`;
   h += FR.statewide.rules.map(r => `<div class="frule"><span class="ftopic">${esc(r.head)}</span><span class="ftext">${esc(r.text)}${(r.items || []).length ? '<ul>' + r.items.map(i => `<li>${esc(i)}</li>`).join('') + '</ul>' : ''}<span class="fdates">p. ${esc(r.page)}</span></span></div>`).join('');
-  h += `</div></div><p class="fine" style="padding-left:2px">A selection, word for word, each read against the page by an independent checker. The guidebook holds the rest: fish used as bait, setlines, bowfishing, dipnets, crayfish, trespass, waste, tagging, and which fish must be killed or released.</p>`;
+  h += `</div></div><p class="fine" style="padding-left:2px">A selection, word for word, each read against the page by an independent checker. The guidebook holds the rest: setlines, bowfishing, dipnets, crayfish, trespass, waste, tagging, and which fish must be killed or released.</p>`;
   if ((FR.spear || {}).general) h += `<div class="sec-title">Underwater spearfishing</div><p class="fine" style="padding-left:2px">Only waters the guidebook lists, or an emergency change opens, are open to spearfishing for game fish. Each water's sheet says whether it is listed.</p><div style="margin:0 -16px">${fSpearGeneral(true)}</div>`;
   return h;
 }
@@ -1338,8 +1442,14 @@ document.addEventListener('input', e => {
   const n = $('fishq'); if (n) { n.focus(); n.setSelectionRange(s, s); }
 });
 document.addEventListener('click', e => {
-  const t = e.target.closest('[data-fp],[data-fw],[data-fmode],[data-fsp],[data-fclear],[data-fmore],[data-fretry],[data-fhunt]');
+  const t = e.target.closest('[data-fp],[data-fw],[data-fmode],[data-fsp],[data-fclear],[data-fmore],[data-fretry],[data-fhunt],[data-fbgo]');
   if (!t) return;
+  if (t.dataset.fbgo) {
+    const at = $('biting'), fc = at && at.parentNode.querySelector('.fbfc');
+    if (fc) fc.open = true;
+    if (at) at.scrollIntoView({ block: 'start' });
+    return;
+  }
   /* The mirror of the hunt finder's "Fishing at ..." chip: the same sentence, in Hunt > Find a hunt. */
   if (t.dataset.fhunt) { const s = fish.q; tab = 'seasons'; if (typeof seasonsMode !== 'undefined') seasonsMode = 'find'; render(); window.scrollTo(0, 0); if (typeof fRun === 'function') fRun(s); return; }
   if (t.dataset.fretry) { fishLoad(true); render(); return; }

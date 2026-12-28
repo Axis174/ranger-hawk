@@ -257,6 +257,10 @@ details.fgroup>summary{padding:11px 12px;font-weight:600;font-size:14px;color:va
 details.fgroup>summary .fdates{display:inline;margin-left:6px;font-weight:400}
 details.fgroup .fstretch{margin:0;border:0;border-top:1px solid var(--hair);border-radius:0}
 details.fgroup .warnbox{margin:0 12px 10px}
+.fbite>.warnbox{margin:12px 16px 0}
+.fbite>.fine{padding:10px 16px 0}
+.fbname{margin:18px 16px 0;font-weight:600;font-size:15px;color:var(--ink)}
+.fbtext{padding:2px 12px 14px;font-size:14px;line-height:1.6;color:var(--ink);word-break:break-word}
 .priv ul{margin:10px 0 0;padding-left:18px}
 .priv li{font-size:13.5px;line-height:1.55;margin:0 0 7px;color:var(--body)}
 

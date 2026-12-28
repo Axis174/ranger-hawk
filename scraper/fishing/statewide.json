@@ -367,10 +367,135 @@
       }
     },
     {
+      "id": "bait-fish",
+      "head": "Fish as bait",
+      "page": 12,
+      "text": "You may not use or possess bait in the form of fresh or frozen fish or fish parts, except as provided below:",
+      "items": [
+        "Dead Bonneville cisco may be used as bait only in Bear Lake.",
+        "Dead yellow perch may be used as bait only in Big Sand Wash, Deer Creek, Echo, Fish Lake, Gunnison, Hyrum, Johnson, Jordanelle, Mantua, Mill Meadow, Newton, Pineview, Red Fleet, Rockport, Starvation, Utah Lake, Willard Bay and Yuba reservoirs.",
+        "Dead white bass may be used as bait only in Utah Lake and the Jordan River.",
+        "Dead burbot and lake trout from Flaming Gorge may be used as bait only in Flaming Gorge.",
+        "Dead shad from Lake Powell may be used as bait only in Lake Powell. It is illegal to remove dead shad from the Glen Canyon National Recreation Area.",
+        "Dead striped bass from Lake Powell may be used as bait or chum only in Lake Powell.",
+        "Dead, fresh or frozen saltwater species, including sardines and anchovies, may be used as bait in any water where bait is permitted.",
+        "Dead mountain sucker, white sucker, Utah sucker, redside shiner, speckled dace, mottled sculpin, fathead minnow (all color variants, including rosy red minnows), Utah chub and common carp may be used as bait anywhere bait is permitted.",
+        "The eggs of any species of fish caught in Utah, except prohibited fish, may be used where bait is permitted. You may not, however, take or use eggs from fish that are being released."
+      ],
+      "names": {
+        "0": {
+          "Bear Lake": [
+            "p255"
+          ]
+        },
+        "1": {
+          "Big Sand Wash": [
+            "p10004"
+          ],
+          "Deer Creek": [
+            "p326"
+          ],
+          "Echo": [
+            "p337"
+          ],
+          "Fish Lake": [
+            "p340"
+          ],
+          "Gunnison": [],
+          "Hyrum": [
+            "p10027"
+          ],
+          "Johnson": [
+            "p10030"
+          ],
+          "Jordanelle": [
+            "p363"
+          ],
+          "Mantua": [
+            "p10037"
+          ],
+          "Mill Meadow": [
+            "p376"
+          ],
+          "Newton": [
+            "p383"
+          ],
+          "Pineview": [
+            "p396"
+          ],
+          "Red Fleet": [
+            "p10053"
+          ],
+          "Rockport": [
+            "p402"
+          ],
+          "Starvation": [
+            "p415"
+          ],
+          "Utah Lake": [
+            "p423"
+          ],
+          "Willard Bay": [
+            "p432"
+          ],
+          "Yuba": [
+            "p435"
+          ]
+        },
+        "2": {
+          "Utah Lake": [
+            "p423"
+          ],
+          "Jordan River": [
+            "p10576"
+          ]
+        },
+        "3": {
+          "Flaming Gorge": [
+            "p341"
+          ]
+        },
+        "4": {
+          "Lake Powell": [
+            "p366"
+          ]
+        },
+        "5": {
+          "Lake Powell": [
+            "p366"
+          ]
+        }
+      },
+      "names_none": {
+        "Gunnison": "DWR's map has no place called Gunnison Reservoir. Its only Gunnison is 'Gunnison Bend and DMAD Reservoirs' in Millard County, a different water from Gunnison Reservoir in Sanpete County, and the guidebook does not say which one it means. So no place is marked as named; the sentence itself is still shown there."
+      },
+      "fx": {
+        "t": "tackle"
+      }
+    },
+    {
+      "id": "bait-prepared",
+      "head": "Prepared bait",
+      "page": 13,
+      "text": "You may use commercially prepared and chemically treated baitfish or their parts as bait in any water where bait is permitted. Manufactured, human-made items that may not be digestible—including items that have been chemically treated with food stuffs, chemical fish attractants or feeding stimulants—may not be used where bait is prohibited.",
+      "fx": {
+        "t": "tackle"
+      }
+    },
+    {
       "id": "powerbait",
       "head": "PowerBait counts as bait",
       "page": 13,
       "text": "Both PowerBait and scented lures are considered to be bait, and they may not be used where bait is prohibited.",
+      "fx": {
+        "t": "tackle"
+      }
+    },
+    {
+      "id": "bait-ais",
+      "head": "Dead fish from infested waters",
+      "page": 13,
+      "text": "If the Utah Wildlife Board has declared that a water is infested with an aquatic invasive species (e.g., quagga or zebra mussels)—or the water is subject to a closure order or control plan—you may not transport dead fish of any species, including baitfish, from that water to use in any other water. To determine whether a water is infested, visit wildlife.utah.gov/fishing/invasive-mussels.",
       "fx": {
         "t": "tackle"
       }

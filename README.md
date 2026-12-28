@@ -431,6 +431,7 @@ Everything lands in `docs/data/ut/`.
 | `hunt_table_2026.json` | Hunt numbers, headings and printed season spans from the Big Game Application Guidebook. Built by hand with `scraper/build_hunt_table.py` after the PDF-reissue flag and a reviewed diff |
 | `fishing_rules.json` | The fishing guidebook, in UDWR's words, with emergency changes. Built by `scraper/build_fishing.py`, never edited by hand |
 | `fishing_places.json` | 435 places to fish, with the rules each is linked to. Built by `scraper/build_fishing_places.py` |
+| `fishing_reports.json` | UDWR's fishing forecast for each water, whole and in its words, with UDWR's date, and the reports anglers posted there. Read **daily** by `scraper/build_fishing_reports.py` |
 | `fishing_notices.json` | UDWR's list of emergency changes to the fishing guidebook, read **daily** |
 | `config.json` | The twelve anchor towns, contacts, landowner calls, permits, trespass law |
 | `access_contacts.json` | Properties where UDWR asks you to phone the owner first, in UDWR's wording with the owner's name and number removed. Built by `scraper/build_access_contacts.py` from UDWR's property layer (`raw_dwr_properties.json`) and a dated record of what its closed Walk-In Access service last said (`scraper/hunting/walk_in_access_listing_2026-10-28.json`). An entry with `earlier` and `earlier_read` is one of those. |
@@ -628,7 +629,7 @@ the phone will not match places to rules built from different editions.
 following year): run the same two commands. Rules whose wording did not change
 keep their sorting. A new or changed sentence fails the build and names itself;
 read it and, if no pattern fits, add it to `scraper/fishing/overrides.json`.
-Check the page number in `scraper/fishing/statewide.json`, and re-read the 39
+Check the page number in `scraper/fishing/statewide.json`, and re-read the 42
 general rules and 7 spearfishing rules there against the new pages: they are
 quoted by hand. Then rebuild
 the places (below), because the places file is tied to one build of the rules and
@@ -666,6 +667,42 @@ maps. UDWR's planner also carries regulation text, but most of it was last touch
 in 2019, so the app does not show it; the builder reads it only as a second
 source, to catch a rule filed under the wrong water. A directions point UDWR gives
 that lies more than 15 miles from its own point for the water is not used.
+
+### Where they're biting (since v63)
+
+Each water that has a page on UDWR's Fish Utah map carries a "Where they're biting"
+block: on its place sheet, on its guidebook water's sheet, and on its static page.
+Ranger Hawk writes no advice of its own there. The block holds, in this order:
+
+1. **A link to UDWR's own page** for the water (`https://dwrapps.utah.gov/fishing/?NA=<name>`).
+   UDWR's page finds a water by its name in its own list, so the builder keeps that name.
+   A few names hold an apostrophe or markup that breaks UDWR's page; those are cut to a
+   shorter piece that still finds that one water.
+2. **UDWR's forecast**, folded, whole and word for word, with UDWR's date beside it. More than 90
+   days old says so. The page never prints part of one: UDWR's terms of use allow a copy for
+   "personal or informational use" when "the documents are not modified in any respect"
+   (https://www.utah.gov/support/disclaimer.html, read 2026-12-28). Pictures are left out, and
+   the block says so. A forecast that carries a private phone number, email or street address
+   is not kept, and the block says to read it on UDWR's page. **Read those terms again before
+   Ranger Hawk takes any money.**
+3. **What anglers told UDWR**: the date fished, shore, boat or ice, hours, catch, and the bait or
+   lure picked from UDWR's list. UDWR's form takes no name and no free text, and the builder reads only
+   the fields it knows. More than 30 days old says so. UDWR drops a report after about 60 days.
+4. **The bait rules**, in the guidebook's words with the page: the rules of that water that
+   speak to bait, corn and the other prepared baits (p. 13), fish as bait (p. 12), and dead
+   yellow perch where the guidebook's list names the water. The list is matched to places by
+   hand in `statewide.json` (`names`), and the build stops if the printed list and the
+   matched one differ. "Gunnison Reservoir" is matched to no place, and the reason is beside it.
+5. **Links to two tackle shops' report pages.** Links only. Their words are never copied.
+
+`python3 scraper/build_fishing_reports.py` reads UDWR's map at one request a second, about a
+minute in all, and is in the daily job. A failed read, or a list that has shrunk, keeps
+the last good file and does not turn the run red; the block prints the day it was read, so
+an old file shows its age. The phone asks for the file beside the rules and never waits for
+it: with no file a sheet is the one it was before, with no block and no button. Tests:
+`scraper/test_fishing_reports.py` (made-up waters) and the "where they're biting" part of
+`test_fishing.js`. `test_pages.js` does not sweep UDWR's forecast for Ranger Hawk's own
+wording rules, and only text that equals a forecast in the file is let off.
 
 ### Audits
 
@@ -798,7 +835,7 @@ the app says.
   the nightly build adds and removes those pages and the sitemap follows. Each page ends
   with a button that opens the water in the app (`/?water=<id>`). The wording sweep exempts
   UDWR's words wherever a page quotes them (rule text, rule bullets, community notes, the
-  limits table, UDWR's notices and its list of changes) and still sweeps every sentence
+  limits table, UDWR's notices, its list of changes and its forecasts) and still sweeps every sentence
   Ranger Hawk writes.
 - **A page for every hunt unit (since v44)**: `docs/hunting/units/<slug>/` for each
   polygon named by a hunt list, with the A-to-Z index at `docs/hunting/units/`.
@@ -971,7 +1008,8 @@ Two runs a day are safe. When no source has changed since the first run, the
 second run of a day commits four small files (`changelog.json`,
 `fishing_notices.json`, `lake_level.json`, `hunt.ics`: time stamps and gauge
 readings) and changes no page; a source that did change is committed as it
-would be in any run. A sitemap date moves only when a page's own content
+would be in any run. (An angler's report posted between the two runs is such a change:
+`fishing_reports.json` and that water's page.) A sitemap date moves only when a page's own content
 changes, never because a run happened.
 `changelog.json` keeps the last 60 runs, so with two a day it looks back about
 a month instead of two.
