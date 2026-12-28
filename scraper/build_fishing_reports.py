@@ -184,15 +184,16 @@ def _strip(markup):
     return html.unescape(re.sub(r"<[^>]*>", "", markup))
 
 
-# Ten digits however they are spaced, or a seven-digit number with its dash or dot.
-PHONE = re.compile(r"(?<![\d-])(?:\+?1[\s.\-\u2010-\u2015]*)?\(?\d{3}\)?[\s.\-\u2010-\u2015]*\d{3}[\s.\-\u2010-\u2015]*\d{4}(?![\d-])|(?<![\d-])\d{3}[.\-\u2010-\u2015]\d{4}(?![\d-])")
+# Ten digits however they are spaced, or a seven-digit number with its dash, dot or space.
+PHONE = re.compile(r"(?<!\d)(?:\+?1[\s.\-\u2010-\u2015]*)?\(?\d{3}\)?[\s.\-\u2010-\u2015]*\d{3}[\s.\-\u2010-\u2015]*\d{4}(?!\d)|(?<!\d)\d{3}[\s.\-\u2010-\u2015]\d{4}(?!\d)")
 # DWR's own offices and its poaching hotline, as config.json holds them, and the Vernal office.
 OFFICES = {"8015384700", "8014915678", "8014762740", "4358656100", "4356133700", "8006623337", "4357819453"}
-EMAIL = re.compile(r"[\w.+-]+@[\w-]+\.[\w.]+")
-STREET = re.compile(r"\b\d{1,5}\s+(?:(?:[NSEW]\.?|North|South|East|West)\s+)?(?:(?:\d{1,5}|[A-Z][\w.']*)\s+){0,3}?"
-                    r"(?:Street|St|Avenue|Ave|Road|Rd|Drive|Dr|Lane|Ln|Boulevard|Blvd|Circle|Court|Ct|Way)\b"
-                    r"|\b\d{1,5}\s+(?:[NSEW]\.?|North|South|East|West)\s+\d{1,5}\s+(?:[NSEW]\b|North|South|East|West)")
-OWNER = re.compile(r"\b(?:land\s?|property\s)?owners?\b|\b(?:Mr|Mrs|Ms)\.? [A-Z]", re.I)
+EMAIL = re.compile(r"[\w.+-]+\s?@\s?[\w-]+\.[\w.]+")
+# A number, then at most three words that are not a measure, then a kind of street; or a grid address.
+STREET = re.compile(r"\b\d{1,5}\s+(?:(?!(?:miles?|mi|feet|foot|ft|yards?|minutes?|hours?|inch(?:es)?|acres?|percent|to|or|and|of|on|from|the)\b)[\w.']+\s+){0,3}?"
+                    r"(?:street|st|avenue|ave|road|rd|drive|dr|lane|ln|boulevard|blvd|circle|cir|court|ct|place|pl|parkway|pkwy|highway|hwy|way)\b"
+                    r"|\b\d{1,5}\s+(?:[nsew]\.?|north|south|east|west)\s+\d{1,5}\s+(?:[nsew]\b|north|south|east|west)", re.I)
+OWNER = re.compile(r"\b(?:land|property|ranch)?\s?(?:owner|rancher|landlord|proprietor)s?\b|\blandowners?\b|\b(?:Mr|Mrs|Ms)\.? [A-Z]", re.I)
 MARKUP = re.compile(r"[{}]|</?[A-Za-z!]|[A-Za-z]/?>")
 
 
@@ -281,6 +282,8 @@ def build(places, setup, region, alerts, public, prev, today):
         gone = sorted({k for x in rows for k in need if not isinstance(x, dict) or k not in x})
         if gone:
             raise ReportsError(f"DWR's {what} list has lost a field this reader needs: " + ", ".join(gone))
+    if alerts and not any("RATING" in x for x in alerts):
+        raise ReportsError("DWR's alert list has lost a field this reader needs: RATING")
     na, now = link_names(names), {str(x.get("waterSgmId")): x for x in region}
     alerted = {str(x.get("Water_SGM_ID")) for x in alerts or [] if (x.get("specialMessage") or "").strip()}
     old, notes, waters = (prev or {}).get("waters") or {}, [], {}
@@ -300,7 +303,8 @@ def build(places, setup, region, alerts, public, prev, today):
             w["f"] = {"d": day} if day and day <= today else {}
             try:
                 words = re.sub(r"\s+", " ", _strip(text))
-                why = private(words) or ("a brace or a piece of a tag" if MARKUP.search(words) else None)
+                links = " ".join(urllib.parse.unquote(u) for u in re.findall(r"""href\s*=\s*["']?([^"'\s>]+)""", text, re.I))
+                why = private(words) or private(links) or ("a brace or a piece of a tag" if MARKUP.search(words) else None)
                 if why:
                     raise ReportsError("it prints " + why)
                 w["f"]["t"], pictures = runs_of(text)
@@ -360,6 +364,10 @@ def main():
             except ReportsError as e:
                 print("  WARN:", e)
                 public[wid] = None
+        # A water only its rating leads to, when the ratings could not be read or have gone: yesterday's reports, not "none".
+        for k, w in ((prev or {}).get("waters") or {}).items():
+            if (w.get("a") or w.get("u")) and k not in listed and k not in public:
+                public[k] = None
         out, notes = build(places, setup, region, alerts, public, prev, today)
     except ReportsError as e:
         print("FAIL:", e, "- the last good file is left as it is")

@@ -52,14 +52,15 @@ class Words(unittest.TestCase):
 
     def test_private_details(self):
         for ok in ("Call the DWR hotline at 800-662-3337.", "Fish 40-60 feet deep, 2-3 inch jigs, 100-200 yards out, in 2026.", "Write to someone@utah.gov.",
-                   "Try 1000-1500 feet off the dam from 2025-2026.", "DWR stocked 12000 fish on State Road 25.", "Mile 12 of Highway 25"):
+                   "Try 1000-1500 feet off the dam from 2025-2026.", "DWR stocked 12000 fish on State Road 25.", "Mile 12 of Highway 25", "Drive 25 miles on the dirt road.", "It is 2 miles by road."):
             self.assertIsNone(B.private(ok), ok)
-        for n in ("555-555-0100", "(555) 555-0100", "(555)555-0100", "555\u2013555\u20130100", "5555550100", "555.555.0100", "+1 555 555 0100", "555-0100"):
+        for n in ("555-555-0100", "(555) 555-0100", "(555)555-0100", "555\u2013555\u20130100", "5555550100", "555.555.0100", "+1 555 555 0100", "555-0100", "cell-555-555-0100", "555-555-0100-ask", "555 0100"):
             self.assertEqual(B.private(f"Ask at the State Park or DWR office, {n}."), "a phone number that is not a DWR office's", n)
-        self.assertEqual(B.private("Write to someone@example.com."), "an email address")
-        for a in ("120 North Main Street", "1234 Main Street", "1234 Old Mill Rd", "120 N 300 W", "77 Lakeside Drive"):
+        for e in ("someone@example.com", "someone @ example.com"):
+            self.assertEqual(B.private(f"Write to {e}."), "an email address", e)
+        for a in ("120 North Main Street", "1234 Main Street", "1234 Old Mill Rd", "120 N 300 W", "77 Lakeside Drive", "1234 main street", "123 1st Ave", "9 Mill Pkwy"):
             self.assertEqual(B.private(f"Park at {a}."), "a street address", a)
-        for o in ("Ask the landowner first.", "The owner lets anglers in.", "See Mr. Example at the gate."):
+        for o in ("Ask the landowner first.", "The owner lets anglers in.", "See Mr. Example at the gate.", "Ask the rancher."):
             self.assertEqual(B.private(o), "something about a landowner", o)
 
 
@@ -133,6 +134,16 @@ class Build(unittest.TestCase):
             B.build(places, setup, region, [], {}, prev, TODAY)
         with self.assertRaisesRegex(B.ReportsError, "every alert has gone"):
             B.build(places, setup, region, [], {}, {"waters": {str(i): {"al": 1} for i in range(1, 7)}}, TODAY)
+
+    def test_a_private_detail_inside_a_link_counts(self):
+        for href in ("https://example.org/?to=someone%40example.com", "https://example.org/call/555-555-0100"):
+            places, setup, region = answers(reportData=f'See <a href="{href}">this</a>.')
+            self.assertEqual(B.build(places, setup, region, [], {}, None, TODAY)[0]["waters"]["1"]["f"], {"d": "2026-12-02", "no": 1}, href)
+
+    def test_ratings_gone_is_refused(self):
+        places, setup, region = answers()
+        with self.assertRaisesRegex(B.ReportsError, "RATING"):
+            B.build(places, setup, region, [{"Water_SGM_ID": 1, "specialMessage": "x"}], {}, None, TODAY)
 
     def test_a_blank_forecast_is_no_forecast(self):
         places, setup, region = answers(reportData=" <br> \n")

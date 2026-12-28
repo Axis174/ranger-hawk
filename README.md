@@ -670,8 +670,9 @@ that lies more than 15 miles from its own point for the water is not used.
 
 ### Where they're biting (since v63)
 
-Each water on UDWR's Fish Utah map carries a "Where they're biting" block: on its place
-sheet, on its guidebook water's sheet, and on its static page. Ranger Hawk writes no
+Each water on UDWR's Fish Utah map carries a "Where they're biting" block on its place
+sheet. Where the guidebook has an entry for it (about half do), the block is on that water's
+sheet and static page too. Ranger Hawk writes no
 advice of its own there. The block holds, in this order:
 
 1. **A warning that it is not the rules.** A forecast can mention a limit or a closure
@@ -686,8 +687,8 @@ advice of its own there. The block holds, in this order:
    out, and the block says so. **Read those terms again before Ranger Hawk takes any money.**
 3. **What anglers told UDWR**: the date fished, shore, boat or ice, hours, catch, and the bait or
    lure picked from UDWR's list. More than 30 days old says so. UDWR's form takes no name and no
-   free text, and the builder reads only the fields it knows. All 92 reports first read
-   were under 60 days old, so UDWR seems to drop them after that.
+   free text, and the builder reads only the fields it knows. The first 92 read had
+   all been sent in within 60 days, so UDWR seems to drop them after that.
 4. **A link to UDWR's own page** for the water (`https://dwrapps.utah.gov/fishing/?NA=<name>`).
    UDWR's page finds a water by its name in its own list, so the builder keeps that name.
    A few names hold an apostrophe or markup that breaks UDWR's page; those are cut to a
@@ -702,10 +703,11 @@ advice of its own there. The block holds, in this order:
 
 `python3 scraper/build_fishing_reports.py` reads UDWR's map at one request a second, a
 little over a minute in all, and is in the daily job. **Nobody reads the file before it goes out**, so
-the builder keeps no forecast that holds a phone number other than a UDWR office's (`OFFICES`), an
-email, a street address, a word about an owner, or a brace or piece of a tag. The water then
-says that UDWR has a forecast and links to it. A person's name with none of those beside it
-is not caught.
+the builder holds back a forecast in which it finds a phone number other than a UDWR office's
+(`OFFICES`), an email that is not utah.gov's, a street address, a word about an owner, or a brace
+or piece of a tag. The water then
+says that UDWR has a forecast and links to it. It is a filter, not a proof: a person's
+name with none of those beside it is not caught.
 
 A read that fails, comes back shorter than fixed floors, has lost a field, or has lost every
 angler report or every alert at once keeps the last good file and does not turn the run red. The
