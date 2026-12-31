@@ -2,7 +2,7 @@
  "_source": "Utah DWR, Record fish caught in Utah, https://wildlife.utah.gov/fishing/records",
  "_note": "Written by scraper/build_records.py. Anglers by first name only; DWR's photo links are not kept. Not edited by hand.",
  "url": "https://wildlife.utah.gov/fishing/records",
- "checked": "2026-12-30",
+ "checked": "2026-12-31",
  "changed": "2026-12-23",
  "categories": [
   {
